@@ -14,7 +14,7 @@ public class CatalogService {
     private final ServiceTypeRepository services;
     private final EntityViewMapper entityMapper;
 
-    public CatalogService(BrandRepository brands, VehicleModelRepository models, ServiceTypeRepository services) {
+    public CatalogService(BrandRepository brands, VehicleModelRepository models, ServiceTypeRepository services, EntityViewMapper entityMapper) {
         this.brands = brands;
         this.models = models;
         this.services = services;

@@ -17,7 +17,7 @@ public class VehicleService {
     private final VehicleRepository vehicles;
     private final EntityViewMapper entityMapper;
 
-    public VehicleService(AccessService access, BrandRepository brands, VehicleModelRepository models, VehicleRepository vehicles) {
+    public VehicleService(AccessService access, BrandRepository brands, VehicleModelRepository models, VehicleRepository vehicles, EntityViewMapper entityMapper) {
         this.access = access;
         this.brands = brands;
         this.models = models;
