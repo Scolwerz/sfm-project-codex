@@ -18,6 +18,7 @@ public class CatalogService {
         this.brands = brands;
         this.models = models;
         this.services = services;
+        this.entityMapper = entityMapper;
     }
 
     public Map<String, Object> catalog() {

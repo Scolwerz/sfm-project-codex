@@ -22,6 +22,7 @@ public class VehicleService {
         this.brands = brands;
         this.models = models;
         this.vehicles = vehicles;
+        this.entityMapper = entityMapper;
     }
 
     public List<Map<String, Object>> myVehicles(HttpSession session) {
