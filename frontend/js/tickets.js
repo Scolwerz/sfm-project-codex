@@ -29,60 +29,47 @@ export async function staffTickets(root, ctx, page) {
 
 export async function myTickets(root, ctx) {
     const list = await api.mine();
-    const categories = {
-        all: () => true,
-        active: ticket => !closed(ticket),
-        closed: closed
-    };
-    const labels = { all: 'Összes', active: 'Folyamatban lévő', closed: 'Lezárt' };
-    const initial = ctx.bookingFilter || 'all';
-    let category = categories[initial] ? initial : 'all';
-    let status = statuses[initial] ? initial : '';
+    const filters = [
+        ['all', 'Összes', () => true],
+        ['active', 'Folyamatban lévő', ticket => !closed(ticket)],
+        ['closed', 'Lezárt', closed],
+        ...Object.entries(statuses).map(([key, label]) => [
+            key, label, ticket => ticket.status === key
+        ])
+    ];
+    let selected = filters.some(([key]) => key === ctx.bookingFilter)
+        ? ctx.bookingFilter : 'all';
 
     root.innerHTML = header('Foglalásaim', 'Szervizfoglalások nyomon követése') + `
         <section class="panel">
-            <div class="filter-row">
-                ${Object.entries(categories).map(([key, predicate]) => `
-                    <button class="btn" data-filter="${key}">
-                        ${labels[key]} (${list.filter(predicate).length})
+            <div class="filter-row booking-filters" role="group" aria-label="Foglalások szűrése">
+                ${filters.map(([key, label, predicate]) => `
+                    <button type="button" class="btn" data-filter="${key}">
+                        ${esc(label)} (${list.filter(predicate).length})
                     </button>`).join('')}
             </div>
-            <label class="field status-filter">Szűrés státusz szerint
-                <select id="status-filter">
-                    ${option('', 'Minden státusz')}
-                    ${Object.entries(statuses).map(([key, label]) => option(key, label)).join('')}
-                </select>
-            </label>
             <div id="results"></div>
         </section>`;
-    const select = root.querySelector('#status-filter');
-    select.value = status;
 
     function draw() {
-        ctx.setBookingFilter(status || category);
+        ctx.setBookingFilter(selected);
         root.querySelectorAll('[data-filter]').forEach(button => {
-            button.classList.toggle('selected', button.dataset.filter === category);
+            const active = button.dataset.filter === selected;
+            button.classList.toggle('selected', active);
+            button.setAttribute('aria-pressed', String(active));
         });
+        const predicate = filters.find(([key]) => key === selected)[2];
         const results = root.querySelector('#results');
-        results.innerHTML = ticketRows(list.filter(ticket =>
-            categories[category](ticket) && (!status || ticket.status === status)
-        ));
+        results.innerHTML = ticketRows(list.filter(predicate));
         bindRows(results, ctx);
     }
 
     root.querySelectorAll('[data-filter]').forEach(button => {
         button.onclick = () => {
-            category = button.dataset.filter;
-            status = '';
-            select.value = '';
+            selected = button.dataset.filter;
             draw();
         };
     });
-    select.onchange = () => {
-        status = select.value;
-        if (status) category = 'all';
-        draw();
-    };
     draw();
 }
 
