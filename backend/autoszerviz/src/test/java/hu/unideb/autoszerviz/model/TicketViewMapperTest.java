@@ -7,7 +7,8 @@ import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
 
 class TicketViewMapperTest {
-    TicketViewMapper mapper = new TicketViewMapper();
+    EntityViewMapper entityMapper = new EntityViewMapper();
+    TicketViewMapper mapper = new TicketViewMapper(entityMapper);
 
     @Test
     void mapsTicketAndNestedCustomerVehicleAndService() {

@@ -12,7 +12,8 @@ class CatalogServiceTest {
     BrandRepository brands = mock(BrandRepository.class);
     VehicleModelRepository models = mock(VehicleModelRepository.class);
     ServiceTypeRepository services = mock(ServiceTypeRepository.class);
-    CatalogService service = new CatalogService(brands, models, services);
+    EntityViewMapper entityMapper = new EntityViewMapper();
+    CatalogService service = new CatalogService(brands, models, services, entityMapper);
 
     @Test
     void catalogReturnsEachCatalogGroup() {
