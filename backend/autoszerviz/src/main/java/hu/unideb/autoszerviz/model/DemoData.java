@@ -21,6 +21,8 @@ public class DemoData {
       if (customer.passwordHash == null || !customer.passwordHash.startsWith("$2"))
         customer.passwordHash = encoder.encode("ugyfel");
       users.save(customer);
+      
+      
       User mechanic = users.findByEmailIgnoreCase("admin").orElseGet(User::new);
       mechanic.fullName = "Autószerelő Admin";
       mechanic.email = "admin";
@@ -29,6 +31,17 @@ public class DemoData {
       if (mechanic.passwordHash == null || !mechanic.passwordHash.startsWith("$2"))
         mechanic.passwordHash = encoder.encode("admin");
       users.save(mechanic);
+
+      User mechanic2 = users.findByEmailIgnoreCase("admin@admin.hu").orElseGet(User::new);
+      mechanic2.fullName = "Autószerelő Admin222";
+      mechanic2.email = "admin@admin.hu";
+      mechanic2.role = Role.MECHANIC;
+      mechanic2.active = true;
+      if (mechanic2.passwordHash == null || !mechanic2.passwordHash.startsWith("$2"))
+        mechanic2.passwordHash = encoder.encode("admin");
+      users.save(mechanic2);
+
+
       if (brands.count() == 0) {
         String[][] data = {
           {"Audi", "Németország"},
