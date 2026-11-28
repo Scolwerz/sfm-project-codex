@@ -73,7 +73,7 @@ public class EntityViewMapper {
     public Map<String, Object> mechanicToTicketMap(User mechanic) {
         return Map.of(
             "id", mechanic.id,
-            "name", mechanic.fullName,
+            "name", mechanic.fullName
         );
     }
 
