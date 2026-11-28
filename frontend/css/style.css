@@ -10,3 +10,13 @@
 .tag.blue { background: #185b9b; color: #e5f1ff; }
 .complaint-form { margin-top: 20px; padding: 16px; border: 1px solid #3c5068; border-radius: 10px; }
 .complaint-form .btn { margin: 10px 8px 0 0; }
+
+/* Járműválasztás és részletes státuszszűrés */
+.vehicle-mode .btn {
+    flex: 1 1 220px;
+    padding: 14px;
+}
+.status-filter {
+    max-width: 350px;
+    margin-bottom: 18px;
+}

@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { header, esc, car, dateTime, badge, empty, closed, busy, toast, statuses, fuelLabel } from './ui.js';
+import { header, esc, car, dateTime, badge, empty, closed, busy, toast, statuses, fuelLabel, option } from './ui.js';
 
 export function ticketRows(list) {
     return list.map(t => `<div class="item"><div><b>#${t.id} · ${esc(car(t.vehicle))}</b><div class="muted">${esc(t.service.name)} · ${esc(dateTime(t.startAt))} · ${t.service.durationMinutes} perc</div><div class="muted">${esc(t.customer.name)}</div>${badge(t.status)}</div><button class="btn primary" data-ticket="${t.id}">Részletek megtekintése</button></div>`).join('') || empty('Nincs ticket.');
@@ -29,16 +29,61 @@ export async function staffTickets(root, ctx, page) {
 
 export async function myTickets(root, ctx) {
     const list = await api.mine();
-    root.innerHTML = header('Foglalásaim', 'Szervizfoglalások nyomon követése') + `<section class="panel"><div class="filter-row">${[['all', 'Összes', list.length], ['active', 'Folyamatban lévő', list.filter(t => !closed(t)).length], ['closed', 'Lezárt', list.filter(closed).length]].map(([k, l, n]) => `<button class="btn" data-filter="${k}">${l} (${n})</button>`).join('')}</div><div id="results"></div></section>`;
-    function draw(k) {
-        ctx.setBookingFilter(k);
-        root.querySelectorAll('[data-filter]').forEach(b => b.classList.toggle('selected', b.dataset.filter === k));
-        const r = root.querySelector('#results');
-        r.innerHTML = ticketRows(list.filter(t => k === 'all' || (k === 'closed' ? closed(t) : !closed(t))));
-        bindRows(r, ctx);
+    const categories = {
+        all: () => true,
+        active: ticket => !closed(ticket),
+        closed: closed
+    };
+    const labels = { all: 'Összes', active: 'Folyamatban lévő', closed: 'Lezárt' };
+    const initial = ctx.bookingFilter || 'all';
+    let category = categories[initial] ? initial : 'all';
+    let status = statuses[initial] ? initial : '';
+
+    root.innerHTML = header('Foglalásaim', 'Szervizfoglalások nyomon követése') + `
+        <section class="panel">
+            <div class="filter-row">
+                ${Object.entries(categories).map(([key, predicate]) => `
+                    <button class="btn" data-filter="${key}">
+                        ${labels[key]} (${list.filter(predicate).length})
+                    </button>`).join('')}
+            </div>
+            <label class="field status-filter">Szűrés státusz szerint
+                <select id="status-filter">
+                    ${option('', 'Minden státusz')}
+                    ${Object.entries(statuses).map(([key, label]) => option(key, label)).join('')}
+                </select>
+            </label>
+            <div id="results"></div>
+        </section>`;
+    const select = root.querySelector('#status-filter');
+    select.value = status;
+
+    function draw() {
+        ctx.setBookingFilter(status || category);
+        root.querySelectorAll('[data-filter]').forEach(button => {
+            button.classList.toggle('selected', button.dataset.filter === category);
+        });
+        const results = root.querySelector('#results');
+        results.innerHTML = ticketRows(list.filter(ticket =>
+            categories[category](ticket) && (!status || ticket.status === status)
+        ));
+        bindRows(results, ctx);
     }
-    root.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => draw(b.dataset.filter));
-    draw(ctx.bookingFilter || 'all');
+
+    root.querySelectorAll('[data-filter]').forEach(button => {
+        button.onclick = () => {
+            category = button.dataset.filter;
+            status = '';
+            select.value = '';
+            draw();
+        };
+    });
+    select.onchange = () => {
+        status = select.value;
+        if (status) category = 'all';
+        draw();
+    };
+    draw();
 }
 
 export function allowedActions(t, user) {

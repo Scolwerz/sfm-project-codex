@@ -16,16 +16,30 @@ export function bindVehicleForm(f, catalog, onAdded) {
         el.fuel.value = '';
         el.engine.value = '';
     };
-    f.onsubmit = e => {
-        e.preventDefault();
+    async function createVehicle() {
+        if (!brand || !el.modelId.value) {
+            throw new Error('Válassz érvényes márkát és típust.');
+        }
+        const d = formData(f);
+        return api.addVehicle({
+            brandId: brand.id,
+            modelId: Number(d.modelId),
+            year: Number(d.year),
+            fuel: d.fuel,
+            engine: d.engine,
+            licensePlate: d.licensePlate
+        });
+    }
+
+    f.onsubmit = event => {
+        event.preventDefault();
         busy(f.querySelector('button'), async () => {
-            if (!brand || !el.modelId.value) throw new Error('Válassz érvényes márkát és típust.');
-            const d = formData(f);
-            const result = await api.addVehicle({ brandId: brand.id, modelId: Number(d.modelId), year: Number(d.year), fuel: d.fuel, engine: d.engine, licensePlate: d.licensePlate });
+            const result = await createVehicle();
             toast('Autó hozzáadva.');
             await onAdded(result.id);
         });
     };
+    return createVehicle;
 }
 
 export async function vehicles(root, ctx) {
