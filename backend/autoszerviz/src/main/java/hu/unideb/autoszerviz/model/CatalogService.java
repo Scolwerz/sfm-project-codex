@@ -9,10 +9,10 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class CatalogService {
-
     private final BrandRepository brands;
     private final VehicleModelRepository models;
     private final ServiceTypeRepository services;
+    private final EntityViewMapper entityMapper;
 
     public CatalogService(BrandRepository brands, VehicleModelRepository models, ServiceTypeRepository services) {
         this.brands = brands;
@@ -22,29 +22,29 @@ public class CatalogService {
 
     public Map<String, Object> catalog() {
         return Map.of(
-            "brands", brands.findByActiveTrueOrderByName().stream()
-                .map(b -> Map.of(
-                    "id", b.id,
-                    "name", b.name,
-                    "origin", b.originRegion == null ? "" : b.originRegion))
-                .toList(),
-
-            "models", models.findAll().stream()
-                .filter(m -> m.active)
-                .map(m -> Map.of(
-                    "id", m.id,
-                    "brandId", m.brand.id,
-                    "name", m.name,
-                    "fuel", m.fuelType == null ? "" : m.fuelType,
-                    "engine", m.engineType == null ? "" : m.engineType))
-                .toList(),
-
-            "services", services.findByActiveTrueOrderByName().stream()
-                .map(svc -> Map.of(
-                    "id", svc.id,
-                    "name", svc.name,
-                    "description", svc.description == null ? "" : svc.description,
-                    "durationMinutes", svc.durationMinutes))
-                .toList());
+                "brands", getActiveBrands(),
+                "models", getActiveModels(),
+                "services", getActiveServices()
+        );
     }
+        
+
+    private List<Map<String, Object>> getActiveBrands() {
+        return brands.findByActiveTrueOrderByName().stream()
+                .map(entityMapper::brandToMap)
+                .toList();
+    }
+
+    private List<Map<String, Object>> getActiveModels() {
+        return models.findByActiveTrue().stream()
+                .map(entityMapper::modelToMap)
+                .toList();
+    }
+
+    private List<Map<String, Object>> getActiveServices() {
+        return services.findByActiveTrueOrderByName().stream()
+                .map(entityMapper::serviceToMap)
+                .toList();
+    }
+
 }
