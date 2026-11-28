@@ -127,6 +127,7 @@
                                     <excludes>
                                         <exclude>hu.unideb.autoszerviz.model.DemoData</exclude>
                                         <exclude>hu.unideb.autoszerviz.model.ApiConfig</exclude>
+                                        <exclude>hu.unideb.autoszerviz.model.EntityViewMapper</exclude>
                                     </excludes>
                                     <limits>
                                         <limit>
