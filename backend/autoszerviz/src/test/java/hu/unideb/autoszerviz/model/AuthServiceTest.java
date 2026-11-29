@@ -17,6 +17,7 @@ class AuthServiceTest {
     BCryptPasswordEncoder encoder = mock(BCryptPasswordEncoder.class);
     AccessService access = mock(AccessService.class);
     HttpSession session = mock(HttpSession.class);
+    EntityViewMapper entityMapper = new EntityViewMapper();
     AuthService service = new AuthService(users, encoder, access);
     User customer;
 
