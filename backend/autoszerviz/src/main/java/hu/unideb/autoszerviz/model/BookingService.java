@@ -19,6 +19,7 @@ public class BookingService {
     private static final int SLOT_INTERVAL_MINUTES = 30;
     private static final int MIN_BOOKING_ADVANCE_HOURS = 1;
     private static final int LAST_WORKDAY = 5;
+    private static final int MAX_SERVICE_CAPACITY = 3;
 
     private static final List<TicketStatus> RESERVED_BOOKING_STATUSES = List.of(
                                     TicketStatus.PENDING,
@@ -44,25 +45,37 @@ public class BookingService {
     }
 
 
-    private boolean isWeekend(LocalDate date) { return date.getDayOfWeek().getValue() > LAST_WORKDAY; }
+    private boolean isWeekend(LocalDate date) {
+        return date.getDayOfWeek().getValue() > LAST_WORKDAY;
+    }
     private boolean isOutsideWorkingHours(LocalDateTime start, ServiceType svc) {
         LocalTime end = start.toLocalTime().plusMinutes(svc.durationMinutes);
         return start.toLocalTime().isBefore(OPENING_TIME) || end.isAfter(CLOSING_TIME);
     }
-    private boolean isTooSoon(LocalDateTime start) { return start.isBefore(LocalDateTime.now().plusHours(MIN_BOOKING_ADVANCE_HOURS)); }
-    
-    private boolean overlaps(Ticket ticket, LocalDateTime start, LocalDateTime end) { return ticket.startAt.isBefore(end) && ticket.endAt.isAfter(start); }
+    private boolean isTooSoon(LocalDateTime start) {
+        return start.isBefore(LocalDateTime.now().plusHours(MIN_BOOKING_ADVANCE_HOURS));
+    }
+    private boolean isInvalidSlot(LocalDateTime start) {
+        return start.getMinute() % SLOT_INTERVAL_MINUTES != 0;
+    }
+    private void validateBookingTime(LocalDateTime start, ServiceType svc) {
+        boolean invalidDate = isWeekend(start.toLocalDate());
+        boolean invalidTime = isOutsideWorkingHours(start, svc);
+        boolean invalidAdvance = isTooSoon(start);
+        boolean invalidSlot =  isInvalidSlot(start);
+        if (invalidDate || invalidTime || invalidAdvance || invalidSlot)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Válassz legalább 1 órával korábbi, hétköznapi, nyitvatartási időn belüli időpontot.");
+    }
+
+    private boolean overlaps(Ticket ticket, LocalDateTime start, LocalDateTime end) {
+        return ticket.startAt.isBefore(end) && ticket.endAt.isAfter(start);
+    }
     private long countOverlappingBookings(LocalDateTime start, LocalDateTime end) {
-        return tickets.findAll().stream()
-                .filter(ticket -> RESERVED_BOOKING_STATUSES.contains(ticket.status))
-                .filter(ticket -> overlaps(ticket, start, end))
-                .count();
+        return tickets.countByStatusInAndStartAtBeforeAndEndAtAfter(RESERVED_BOOKING_STATUSES, end, start);
     }
 
     private long countActiveMechanics() {
-        return users.findAll().stream()
-                .filter(user -> user.active && user.role == Role.MECHANIC)
-                .count();
+        return users.countByActiveTrueAndRole(Role.MECHANIC);
     }
 
 
@@ -94,10 +107,10 @@ public class BookingService {
         if (capacity == 0)
             return List.of();
 
-        LocalDateTime now = LocalDateTime.now();
-        List<Ticket> existingTickets = tickets.findAll().stream()
-                .filter(ticket -> RESERVED_BOOKING_STATUSES.contains(ticket.status))
-                .toList();
+        LocalDateTime workdayStart = selectedDate.atTime(OPENING_TIME);
+        LocalDateTime workdayEnd = selectedDate.atTime(CLOSING_TIME);
+        List<Ticket> existingTickets = tickets.findByStatusInAndStartAtBeforeAndEndAtAfter(RESERVED_BOOKING_STATUSES, workdayEnd, workdayStart);
+        
         List<String> availableSlots = new ArrayList<>();
         for (LocalTime startTime = OPENING_TIME; !startTime.plusMinutes(svc.durationMinutes).isAfter(CLOSING_TIME); startTime = startTime.plusMinutes(SLOT_INTERVAL_MINUTES)) {
             LocalDateTime start = selectedDate.atTime(startTime);
@@ -108,7 +121,7 @@ public class BookingService {
             long reserved = existingTickets.stream()
                     .filter(ticket -> overlaps(ticket, start, end))
                     .count();
-            if (capacity > reserved)
+            if (capacity > reserved && MAX_SERVICE_CAPACITY > reserved)
                 availableSlots.add(startTime.toString());
         }
 
@@ -134,16 +147,11 @@ public class BookingService {
 
         LocalDateTime start = LocalDateTime.parse((String) body.get("startAt"));
         LocalDateTime end = start.plusMinutes(svc.durationMinutes);
-        boolean invalidDate = isWeekend(start.toLocalDate());
-        boolean invalidTime = isOutsideWorkingHours(start, svc);
-        boolean invalidAdvance = isTooSoon(start);
-        boolean invalidSlot = start.getMinute() % SLOT_INTERVAL_MINUTES != 0;
-        if (invalidDate || invalidTime || invalidAdvance || invalidSlot) 
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Válassz legalább 1 órával későbbi, hétköznapi, nyitvatartási időn belüli időponmtot.");
+        validateBookingTime(start, svc);
         
         long capacity = countActiveMechanics();
         long reserved = countOverlappingBookings(start, end);
-        if (capacity == 0 || reserved >= capacity)
+        if (capacity == 0 || reserved >= capacity || reserved >= MAX_SERVICE_CAPACITY)
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Erre az időpontra nincs szabad szervizkapacitás.");
     
         Ticket ticket = new Ticket();
@@ -161,6 +169,7 @@ public class BookingService {
     @Transactional
     public void cancel(Long id, HttpSession session) {
         User user = access.currentUser(session);
+        access.requireRole(user, Role.CUSTOMER);
 
         Ticket ticket = tickets.lockById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         if (!user.id.equals(ticket.customer.id) || ticket.status != TicketStatus.PENDING)

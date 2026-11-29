@@ -9,14 +9,13 @@ import org.springframework.data.repository.query.Param;
 
 public interface TicketRepository extends JpaRepository<Ticket, Long> {
     List<Ticket> findByCustomerIdOrderByStartAtDesc(Long id);
-
     List<Ticket> findAllByOrderByCreatedAtDesc();
-
     List<Ticket> findByStatusOrderByCreatedAtDesc(TicketStatus status);
-
     List<Ticket> findByMechanicIdOrderByStartAtDesc(Long id);
+    List<Ticket> findByStatusInAndStartAtBeforeAndEndAtAfter(List<TicketStatus> statuses, LocalDateTime end, LocalDateTime start);
 
-    long countByCustomerIdAndStatusIn(Long id, Collection<TicketStatus> s);
+    long countByCustomerIdAndStatusIn(Long id, Collection<TicketStatus> statuses);
+    long countByStatusInAndStartAtBeforeAndEndAtAfter(List<TicketStatus> statuses, LocalDateTime end, LocalDateTime start);
 
     @Query(
         "select count(t)>0 from Ticket t where t.mechanic.id=:mid and t.status in :statuses and"
