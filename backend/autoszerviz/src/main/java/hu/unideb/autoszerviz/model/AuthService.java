@@ -18,11 +18,13 @@ public class AuthService {
     private final UserRepository users;
     private final BCryptPasswordEncoder encoder;
     private final AccessService access;
+    private final EntityViewMapper entityMapper;
 
-    public AuthService(UserRepository users, BCryptPasswordEncoder encoder, AccessService access) {
+    public AuthService(UserRepository users, BCryptPasswordEncoder encoder, AccessService access, EntityViewMapper entityMapper) {
         this.users = users;
         this.encoder = encoder;
         this.access = access;
+        this.entityMapper = entityMapper;
     }
 
 
@@ -45,22 +47,13 @@ public class AuthService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Adj meg egy legalább 8 karakteres jelszót.");
     }
     private void checkEmailAvailability(String email) {
-        boolean emailAlreadyExists = users.findByEmailIgnoreCase(email).isPresent();
-        if (emailAlreadyExists)
+        if (users.existsByEmailIgnoreCase(email))
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Az e-mail cím foglalt.");
     }
 
 
 
 
-    // Felhasználó adatok response
-    private Map<String, Object> account(User user) {
-        return Map.of(
-            "id", user.id,
-            "name", user.fullName,
-            "email", user.email,
-            "role", user.role.name());
-    }
 
     public Map<String, Object> register(Map<String, String> body, HttpSession session) {
         String name = body.getOrDefault("name", "").trim();
@@ -77,7 +70,7 @@ public class AuthService {
         user.role = Role.CUSTOMER;
         users.save(user);
         session.setAttribute("uid", user.id);
-        return account(user);
+        return entityMapper.userToAccountMap(user);
     }
 
     public Map<String, Object> login(Map<String, String> body, HttpSession session) {
@@ -89,12 +82,12 @@ public class AuthService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Hibás e-mail cím vagy jelszó."));
 
         session.setAttribute("uid", user.id);
-        return account(user);
+        return entityMapper.userToAccountMap(user);
     }
 
     public Map<String, Object> me(HttpSession session) {
         User user = access.currentUser(session);
-        return account(user);
+        return entityMapper.userToAccountMap(user);
     }
     
     public Map<String, String> logout(HttpSession session) {
@@ -116,6 +109,7 @@ public class AuthService {
             user.passwordHash = encoder.encode(password);
         }
     
-        return account(users.save(user));
+        users.save(user);
+        return entityMapper.userToAccountMap(user);
     }
 }

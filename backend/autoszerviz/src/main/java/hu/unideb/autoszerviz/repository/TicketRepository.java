@@ -13,8 +13,18 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
     List<Ticket> findByStatusOrderByCreatedAtDesc(TicketStatus status);
     List<Ticket> findByMechanicIdOrderByStartAtDesc(Long id);
     List<Ticket> findByStatusInAndStartAtBeforeAndEndAtAfter(List<TicketStatus> statuses, LocalDateTime end, LocalDateTime start);
+    List<Ticket> findByStatusOrMechanicIdOrderByCreatedAtDesc(TicketStatus status, Long mechanicId);
+    List<Ticket> findByCustomerIdOrderByCreatedAtDesc(Long customerId);
+    List<Ticket> findByStatusOrderByCreatedAtDesc(TicketStatus status);
+    List<Ticket> findByStatusAndMechanicIdOrderByCreatedAtDesc(TicketStatus status, Long mechanicId);
 
+    long countByStatus(TicketStatus status);
+    long countByStatusIn(List<TicketStatus> statuses);
+    long countByStatusOrMechanicId(TicketStatus status, Long mechanicId);
+    long countByStatusInAndMechanicId(List<TicketStatus> statuses, Long mechanicId);
     long countByCustomerIdAndStatusIn(Long id, Collection<TicketStatus> statuses);
+    long countByCustomerIdAndStatusNotIn(Long customerId, List<TicketStatus> statuses);
+    long countByCustomerIdAndStatus(Long customerId, TicketStatus status);
     long countByStatusInAndStartAtBeforeAndEndAtAfter(List<TicketStatus> statuses, LocalDateTime end, LocalDateTime start);
 
     @Query(

@@ -73,10 +73,7 @@ public class DashboardService {
         List<Ticket> allTickets = tickets.findAllByOrderByCreatedAtDesc();
         if (user.role == Role.ADMIN)
             return allTickets;
-        return allTickets.stream()
-                .filter(ticket -> ticket.status == TicketStatus.PENDING
-                    || (ticket.mechanic != null && user.id.equals(ticket.mechanic.id)))
-                .toList();
+        return tickets.findByStatusOrMechanicIdOrderByCreatedAtDesc(TicketStatus.PENDING, user.id);
     }
 
     private long countCustomerVehicles(User customer) {
@@ -84,40 +81,28 @@ public class DashboardService {
     }
 
     private long countActiveTickets(List<Ticket> ticketList) {
-        return ticketList.stream()
-                .filter(ticket -> !CLOSED_STATUSES.contains(ticket.status))
-                .count();
+        return tickets.countByCustomerIdAndStatusNotIn(customer.id, CLOSED_STATUSES);
     }
 
     private long countClosedTickets(List<Ticket> ticketList) {
-        return ticketList.stream()
-                .filter(ticket -> ticket.status == TicketStatus.RESOLVED)
-                .count();
+        return tickets.countByCustomerIdAndStatus(customer.id, TicketStatus.RESOLVED);
     }
 
     private long countIncomingTickets(List<Ticket> ticketList) {
-        return ticketList.stream()
-                .filter(ticket -> ticket.status == TicketStatus.PENDING)
-                .count();
+        return tickets.countByStatus(TicketStatus.PENDING);
     }
 
     private long countActiveStaffTickets(List<Ticket> ticketList) {
-        return ticketList.stream()
-                .filter(ticket -> ACTIVE_STATUSES.contains(ticket.status))
-                .count();
+        return tickets.countByStatusIn(ACTIVE_STATUSES);
     }
 
     private long countWaitingForCustomerTickets(List<Ticket> ticketList) {
-        return ticketList.stream()
-                .filter(ticket -> ticket.status == TicketStatus.AWAITING_CUSTOMER)
-                .count();
+        return tickets.countByStatus(TicketStatus.AWAITING_CUSTOMER);
     }
 
     // Legutóbbi foglalások lekérdezése (cutomer)
     private List<Map<String, Object>> getRecentTickets(List<Ticket> ticketList) {
-        return ticketList.stream()
-                .sorted(Comparator.comparing((Ticket ticket) -> ticket.createdAt)
-                .reversed())
+        return tickets.findTop5ByCustomerIdOrderByCreatedAtDesc(customer.id).stream()
                 .limit(CUSTOMER_RECENT_LIMIT)
                 .map(ticketMapper::toView)
                 .toList();
@@ -125,8 +110,7 @@ public class DashboardService {
 
     // Legutóbbi beérkező foglalások lekérdezése (mechanic)
     private List<Map<String, Object>> getRecentIncomingTickets(List<Ticket> ticketList) {
-        return ticketList.stream()
-                .filter(ticket -> ticket.status == TicketStatus.PENDING)
+        return tickets.findTop7ByStatusOrderByCreatedAtDesc(TicketStatus.PENDING).stream()
                 .limit(MECHANIC_RECENT_LIMIT)
                 .map(ticketMapper::toView)
                 .toList();

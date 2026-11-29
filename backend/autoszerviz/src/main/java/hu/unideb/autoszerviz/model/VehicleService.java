@@ -28,6 +28,7 @@ public class VehicleService {
     public List<Map<String, Object>> myVehicles(HttpSession session) {
         User user = access.currentUser(session);
         access.requireRole(user, Role.CUSTOMER);
+
         return vehicles.findByOwnerIdAndActiveTrueOrderByIdDesc(user.id).stream()
             .map(entityMapper::vehicleToMap)
             .toList();

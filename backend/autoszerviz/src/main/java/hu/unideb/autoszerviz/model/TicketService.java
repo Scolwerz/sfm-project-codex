@@ -86,10 +86,14 @@ public class TicketService {
 
     // Foglalás részleteinek megtekintési jogosultsága
     private void checkDetailPermission(Ticket ticket, User user) {
-        if (user.role == Role.CUSTOMER)
+        boolean isCustomer = user.role == Role.CUSTOMER;
+        boolean isMechanic = user.role == Role.MECHANIC;
+        boolean isAssignedToOtherMechanic = ticket.mechanic != null && !user.id.equals(ticket.mechanic.id);
+
+        if (isCustomer)
             checkCustomerOwnership(ticket, user);
 
-        if (user.role == Role.MECHANIC && ticket.status != TicketStatus.PENDING && ticket.mechanic != null && !user.id.equals(ticket.mechanic.id))
+        if (isMechanic && ticket.status != TicketStatus.PENDING && isAssignedToOtherMechanic)
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
     }
 
@@ -102,15 +106,17 @@ public class TicketService {
         return tickets.findByStatusOrderByCreatedAtDesc(ticketStatus);
     }
 
-    // Foglalások szűrése a felhasználó jogosultsága alapján
-    private List<Ticket> filterTicketsByUser(List<Ticket> ticketList, User user) {
+    private List<Ticket> findVisibleTickets(String status, User user) {
         if (user.role == Role.ADMIN)
-            return ticketList;
+            return findTicketsByStatus(status);
 
-        return ticketList.stream()
-                .filter(ticket -> ticket.status == TicketStatus.PENDING
-                                || (ticket.mechanic != null && user.id.equals(ticket.mechanic.id)))
-                .toList();
+        if (status == null)
+            return tickets.findByStatusOrMechanicIdOrderByCreatedAtDesc(TicketStatus.PENDING, user.id);
+
+        TicketStatus ticketStatus = TicketStatus.valueOf(status);
+        if (ticketStatus == TicketStatus.PENDING)
+            return tickets.findByStatusOrderByCreatedAtDesc(ticketStatus);
+        return tickets.findByStatusAndMechanicIdOrderByCreatedAtDesc(ticketStatus, user.id);
     }
 
 
@@ -122,8 +128,7 @@ public class TicketService {
         User user = access.currentUser(session);
         access.requireRole(user, Role.MECHANIC, Role.ADMIN);
 
-        List<Ticket> ticketList = findTicketsByStatus(status);
-        return filterTicketsByUser(ticketList, user).stream()
+        return findVisibleTickets(status, user).stream()
                 .map(ticketMapper::toView)
                 .toList();
     }

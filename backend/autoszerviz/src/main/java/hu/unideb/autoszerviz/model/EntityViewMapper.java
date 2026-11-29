@@ -49,6 +49,15 @@ public class EntityViewMapper {
         );
     }
 
+    // Auth account megjelenítés
+    public Map<String, Object> userToAccountMap(User user) {
+        return Map.of(
+            "id", user.id,
+            "name", user.fullName,
+            "email", user.email,
+            "role", user.role.name()
+        );
+    }
 
     // ticketen belüli megjelenítés
     public Map<String, Object> vehicleToTicketMap(Vehicle vehicle) {
