@@ -85,7 +85,9 @@ public class DashboardService {
     }
 
     private long countIncomingTickets(User user) {
-        return tickets.countByStatus(TicketStatus.PENDING);
+        //return tickets.countByStatus(TicketStatus.PENDING);
+        return tickets.countByStatusAndMechanicIsNull(TicketStatus.PENDING);
+
     }
 
     private long countActiveStaffTickets(User user) {
@@ -112,7 +114,7 @@ public class DashboardService {
                 .limit(MECHANIC_RECENT_LIMIT)
                 .map(ticketMapper::toView)
                 .toList();
-        """
+        /*
         List<Ticket> recentTickets;
         
         if (user.role == Role.ADMIN)
@@ -122,7 +124,7 @@ public class DashboardService {
         return recentTickets.stream()
             .map(ticketMapper::toView)
             .toList();
-        """
+        */
     }
 
 }
