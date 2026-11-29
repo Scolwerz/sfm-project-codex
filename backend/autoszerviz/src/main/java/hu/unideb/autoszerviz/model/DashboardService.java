@@ -48,31 +48,27 @@ public class DashboardService {
 
 
     private Map<String, Object> customerDashboard(User customer) {
-        List<Ticket> myTickets = tickets.findByCustomerIdOrderByStartAtDesc(customer.id);
         return Map.of(
             "vehicles", countCustomerVehicles(customer),
-            "active", countActiveTickets(myTickets),
-            "closed", countClosedTickets(myTickets),
-            "recent", getRecentTickets(myTickets)
+            "active", countActiveTickets(customer),
+            "closed", countClosedTickets(customer),
+            "recent", getRecentTickets(customer)
         );
     }
 
     private Map<String, Object> staffDashboard(User mechanic) {
-        List<Ticket> visibleTickets = getVisibleTickets(mechanic);
-
         return Map.of(
-            "incoming", countIncomingTickets(visibleTickets),
-            "active", countActiveStaffTickets(visibleTickets),
-            "waiting", countWaitingForCustomerTickets(visibleTickets),
-            "recent", getRecentIncomingTickets(visibleTickets)
+            "incoming", countIncomingTickets(),
+            "active", countActiveStaffTickets(),
+            "waiting", countWaitingForCustomerTickets(),
+            "recent", getRecentIncomingTickets()
         );
     }
 
 
     private List<Ticket> getVisibleTickets(User user) {
-        List<Ticket> allTickets = tickets.findAllByOrderByCreatedAtDesc();
         if (user.role == Role.ADMIN)
-            return allTickets;
+            return tickets.findAllByOrderByCreatedAtDesc();
         return tickets.findByStatusOrMechanicIdOrderByCreatedAtDesc(TicketStatus.PENDING, user.id);
     }
 
@@ -102,7 +98,7 @@ public class DashboardService {
 
     // Legutóbbi foglalások lekérdezése (cutomer)
     private List<Map<String, Object>> getRecentTickets(List<Ticket> ticketList) {
-        return tickets.findTop5ByCustomerIdOrderByCreatedAtDesc(customer.id).stream()
+        return tickets.findByCustomerIdOrderByCreatedAtDesc(customer.id).stream()
                 .limit(CUSTOMER_RECENT_LIMIT)
                 .map(ticketMapper::toView)
                 .toList();
@@ -110,7 +106,7 @@ public class DashboardService {
 
     // Legutóbbi beérkező foglalások lekérdezése (mechanic)
     private List<Map<String, Object>> getRecentIncomingTickets(List<Ticket> ticketList) {
-        return tickets.findTop7ByStatusOrderByCreatedAtDesc(TicketStatus.PENDING).stream()
+        return tickets.findByStatusOrderByCreatedAtDesc(TicketStatus.PENDING).stream()
                 .limit(MECHANIC_RECENT_LIMIT)
                 .map(ticketMapper::toView)
                 .toList();
