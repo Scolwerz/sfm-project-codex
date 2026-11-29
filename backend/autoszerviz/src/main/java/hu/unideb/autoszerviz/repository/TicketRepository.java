@@ -16,6 +16,7 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
     List<Ticket> findByStatusOrMechanicIdOrderByCreatedAtDesc(TicketStatus status, Long mechanicId);
     List<Ticket> findByCustomerIdOrderByCreatedAtDesc(Long customerId);
     List<Ticket> findByStatusAndMechanicIdOrderByCreatedAtDesc(TicketStatus status, Long mechanicId);
+    List<Ticket> findByStatusAndMechanicIsNullOrderByCreatedAtDesc(TicketStatus status);
 
     long countByStatus(TicketStatus status);
     long countByStatusIn(List<TicketStatus> statuses);
@@ -25,7 +26,11 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
     long countByCustomerIdAndStatusNotIn(Long customerId, List<TicketStatus> statuses);
     long countByCustomerIdAndStatus(Long customerId, TicketStatus status);
     long countByStatusInAndStartAtBeforeAndEndAtAfter(List<TicketStatus> statuses, LocalDateTime end, LocalDateTime start);
-
+    long countByStatusAndMechanicIsNull(TicketStatus status);
+    long countByMechanicIdAndStatus(Long mechanicId, TicketStatus status);
+    long countByMechanicIdAndStatusIn(Long mechanicId, List<TicketStatus> statuses);
+    
+    
     @Query(
         "select count(t)>0 from Ticket t where t.mechanic.id=:mid and t.status in :statuses and"
             + " t.startAt<:end and t.endAt>:start")

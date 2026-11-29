@@ -58,10 +58,10 @@ public class DashboardService {
 
     private Map<String, Object> staffDashboard(User mechanic) {
         return Map.of(
-            "incoming", countIncomingTickets(),
-            "active", countActiveStaffTickets(),
-            "waiting", countWaitingForCustomerTickets(),
-            "recent", getRecentIncomingTickets()
+            "incoming", countIncomingTickets(mechanic),
+            "active", countActiveStaffTickets(mechanic),
+            "waiting", countWaitingForCustomerTickets(mechanic),
+            "recent", getRecentIncomingTickets(mechanic)
         );
     }
 
@@ -76,28 +76,30 @@ public class DashboardService {
         return vehicles.countByOwnerIdAndActiveTrue(customer.id);
     }
 
-    private long countActiveTickets(List<Ticket> ticketList) {
+    private long countActiveTickets(User customer) {
         return tickets.countByCustomerIdAndStatusNotIn(customer.id, CLOSED_STATUSES);
     }
 
-    private long countClosedTickets(List<Ticket> ticketList) {
+    private long countClosedTickets(User customer) {
         return tickets.countByCustomerIdAndStatus(customer.id, TicketStatus.RESOLVED);
     }
 
-    private long countIncomingTickets(List<Ticket> ticketList) {
+    private long countIncomingTickets(User user) {
         return tickets.countByStatus(TicketStatus.PENDING);
     }
 
-    private long countActiveStaffTickets(List<Ticket> ticketList) {
-        return tickets.countByStatusIn(ACTIVE_STATUSES);
+    private long countActiveStaffTickets(User user) {
+        //return tickets.countByStatusIn(ACTIVE_STATUSES);
+        return tickets.countByMechanicIdAndStatusIn(user.id, ACTIVE_STATUSES);
     }
 
-    private long countWaitingForCustomerTickets(List<Ticket> ticketList) {
-        return tickets.countByStatus(TicketStatus.AWAITING_CUSTOMER);
+    private long countWaitingForCustomerTickets(User user) {
+        //return tickets.countByStatus(TicketStatus.AWAITING_CUSTOMER);
+        return tickets.countByMechanicIdAndStatus(user.id, TicketStatus.AWAITING_CUSTOMER);
     }
 
     // Legutóbbi foglalások lekérdezése (cutomer)
-    private List<Map<String, Object>> getRecentTickets(List<Ticket> ticketList) {
+    private List<Map<String, Object>> getRecentTickets(User customer) {
         return tickets.findByCustomerIdOrderByCreatedAtDesc(customer.id).stream()
                 .limit(CUSTOMER_RECENT_LIMIT)
                 .map(ticketMapper::toView)
@@ -105,11 +107,22 @@ public class DashboardService {
     }
 
     // Legutóbbi beérkező foglalások lekérdezése (mechanic)
-    private List<Map<String, Object>> getRecentIncomingTickets(List<Ticket> ticketList) {
-        return tickets.findByStatusOrderByCreatedAtDesc(TicketStatus.PENDING).stream()
+    private List<Map<String, Object>> getRecentIncomingTickets(User customer) {
+        return tickets.findByStatusAndMechanicIsNullOrderByCreatedAtDesc(TicketStatus.PENDING).stream()
                 .limit(MECHANIC_RECENT_LIMIT)
                 .map(ticketMapper::toView)
                 .toList();
+        """
+        List<Ticket> recentTickets;
+        
+        if (user.role == Role.ADMIN)
+            recentTickets = tickets.findTop7ByStatusOrderByCreatedAtDesc(TicketStatus.PENDING);
+        else
+            recentTickets = tickets.findTop7ByStatusAndMechanicIsNullOrderByCreatedAtDesc(TicketStatus.PENDING);
+        return recentTickets.stream()
+            .map(ticketMapper::toView)
+            .toList();
+        """
     }
 
 }
