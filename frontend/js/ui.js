@@ -38,7 +38,7 @@ export async function busy(el, fn) {
         await fn()
     } catch (e) {
         toast(e.message, true);
-        if (e.status === 401) window.dispatchEvent(new Event('session-expired'));
+        if (e.status === 401 && !['/login.html', '/register.html'].includes(location.pathname)) window.dispatchEvent(new Event('session-expired'));
     } finally {
         el.disabled = false;
     }

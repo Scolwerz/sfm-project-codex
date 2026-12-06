@@ -1,3 +1,4 @@
+import { readRoute, routeUrl, navigate } from './routes.js';
 import { api } from './api.js';
 import { auth, profile } from './auth.js';
 import { vehicles } from './vehicles.js';
@@ -7,8 +8,9 @@ import { dashboard } from './dashboard.js';
 import { esc, toast, busy } from './ui.js';
 
 const app = document.querySelector('#app');
-let bookingFilter = 'all';
-let user = null, page = 'overview', ticketId = null, previous = 'overview', version = 0;
+const route = readRoute();
+let bookingFilter = route.filter;
+let user = null, page = route.page, ticketId = route.id, previous = route.from, version = 0;
 
 const customerNav = [['overview', 'Áttekintés'], ['booking', 'Új időpont'], ['vehicles', 'Autóim'], ['bookings', 'Foglalásaim'], ['profile', 'Profil']];
 const staffNav = [['overview', 'Áttekintés'], ['incoming', 'Beérkező ticketek'], ['active', 'Aktív munkák'], ['waiting', 'Visszaigazolásra vár'], ['all', 'Összes ticket'], ['resolved', 'Véglegesen lezárt'], ['calendar', 'Időpontok'], ['profile', 'Profil']];
@@ -17,14 +19,21 @@ const pages = { overview: dashboard, booking, vehicles, bookings: myTickets, pro
 
 function login(u) {
     user = u;
-    page = 'overview';
-    ticketId = null;
+    if (['login', 'register'].includes(page) || location.pathname === '/' || location.pathname === '/index.html') {
+        navigate('overview', {}, true);
+        return;
+    }
     return render();
 }
+
 function signedOut() {
     version++;
     user = null;
-    auth(app, login);
+    if (!['login', 'register'].includes(page)) {
+        navigate('login', {}, true);
+        return;
+    }
+    auth(app, login, page === 'register');
 }
 
 const ctx = {    
@@ -33,15 +42,12 @@ get user() {
     }, get bookingFilter() {
         return bookingFilter
     }, setBookingFilter(k) {
-        bookingFilter = k
+        bookingFilter = k;
+        history.replaceState(null, '', routeUrl('bookings', { filter: k }));
     }, go(p, id) {
-        if (p === 'bookings') bookingFilter = id || 'all';
-        if (p === 'detail') {
-            if (page !== 'detail') previous = page;
-            ticketId = id;
-        }
-        page = p;
-        return render();
+        if (p === 'bookings') return navigate(p, { filter: id || 'all' });
+        if (p === 'detail') return navigate(p, { id, from: page, filter: bookingFilter });
+        return navigate(p);
     }, back() {
         return ctx.go(previous, previous === 'bookings' ? bookingFilter : undefined);
     }, refresh: () => render(), updateUser(u) {
@@ -58,12 +64,15 @@ async function render() {
         return;
     }
     const nav = user.role === 'CUSTOMER' ? customerNav : staffNav;
-    if (page !== 'detail' && !nav.some(([p]) => p === page)) page = 'overview';
+    if ((page !== 'detail' && !nav.some(([p]) => p === page)) || (page === 'detail' && !ticketId)) {
+        navigate('overview', {}, true);
+        return;
+    }
     app.innerHTML = `<div class="app"><aside class="sidebar"><div class="brand">Auto<span>Care</span></div><nav>${nav.map(([p, l]) => `<button class="nav ${(page === p || (page === 'detail' && previous === p)) ? 'active' : ''}" data-nav="${p}">${l}</button>`).join('')}</nav><div class="side-bottom"><strong id="user-name">${esc(user.name)}</strong><p>${user.role === 'CUSTOMER' ? 'Ügyfél' : user.role === 'ADMIN' ? 'Adminisztrátor' : 'Autószerelő'}</p><button class="btn" id="logout">Kijelentkezés</button></div></aside><main class="content"><p class="empty">Betöltés…</p></main></div>`;
     app.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => ctx.go(b.dataset.nav));
     app.querySelector('#logout').onclick = e => busy(e.currentTarget, async () => {
         await api.logout();
-        signedOut();
+        navigate('login', {}, true);
     });
     const main = app.querySelector('main');
     try {

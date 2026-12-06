@@ -47,7 +47,7 @@ export async function vehicles(root, ctx) {
     root.innerHTML = header('Autóim', 'Saját járművek kezelése') + `<section class="panel"><h2>Új autó hozzáadása</h2>${vehicleForm(catalog)}</section><section class="panel"><h2>Mentett autók (${list.length})</h2>${list.map(v => `<div class="item"><div><b>${esc(car(v))}</b><div class="muted">${esc([v.origin, fuelLabel(v.fuel), v.engine, v.licensePlate].filter(Boolean).join(' · '))}</div></div><button class="btn danger" data-delete="${v.id}">Eltávolítás</button></div>`).join('') || empty()}</section>`;
     bindVehicleForm(root.querySelector('form'), catalog, () => ctx.refresh());
     root.querySelectorAll('[data-delete]').forEach(b => b.onclick = () => {
-        if (confirm('Eltávolítod ezt az autót?')) busy(b, async () => {
+        busy(b, async () => {
             await api.deleteVehicle(b.dataset.delete);
             toast('Autó eltávolítva.');
             await ctx.refresh();

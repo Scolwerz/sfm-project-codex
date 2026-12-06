@@ -20,7 +20,7 @@ public class VehicleModel {
     public String engineType;
 
     @Column(name = "fuel_type")
-    public String fuelType = "PETROL";
+    public String fuelType = "Benzin";
 
     public boolean active = true;
 

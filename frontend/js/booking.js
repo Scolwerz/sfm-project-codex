@@ -106,19 +106,7 @@ export async function booking(root, ctx) {
             if (!d.time) throw new Error('Válassz szabad időpontot.');
             if (mode === 'new') {
                 if (!newForm.reportValidity()) return;
-                const data = formData(newForm);
-                const result = await createVehicle();
-                const vehicle = {
-                    ...data,
-                    id: result.id,
-                    brand: catalog.brands.find(b => String(b.id) === data.brand)?.name,
-                    model: catalog.models.find(m => String(m.id) === data.modelId)?.name
-                };
-                cars.push(vehicle);
-                choice.add(new Option(car(vehicle), vehicle.id));
-                choice.value = String(vehicle.id);
-                selectMode('saved');
-                toast('Az új autó elmentve.');
+                const vehicle = await saveNewVehicle();
                 d.vehicleId = vehicle.id;
             }
             if (!d.vehicleId) throw new Error('Válassz autót.');
@@ -133,10 +121,39 @@ export async function booking(root, ctx) {
         });
     };
     const createVehicle = bindVehicleForm(newForm, catalog);
-    newForm.querySelector('button[type="submit"]').hidden = true;
+    const saveButton = newForm.querySelector('button[type="submit"]');
+    saveButton.textContent = 'Autó mentése';
+    let pendingSave = null;
+
+    async function saveNewVehicle() {
+        if (pendingSave) return pendingSave;
+        pendingSave = (async () => {
+            const data = formData(newForm);
+            const result = await createVehicle();
+            const vehicle = {
+                ...data,
+                ...result,
+                id: result.id,
+                brand: catalog.brands.find(b => String(b.id) === data.brand)?.name,
+                model: catalog.models.find(m => String(m.id) === data.modelId)?.name
+            };
+            cars.push(vehicle);
+            choice.add(new Option(car(vehicle), vehicle.id));
+            choice.value = String(vehicle.id);
+            selectMode('saved');
+            toast('Az új autó elmentve.');
+            return vehicle;
+        })();
+        try {
+            return await pendingSave;
+        } finally {
+            pendingSave = null;
+        }
+    }
+
     newForm.onsubmit = event => {
         event.preventDefault();
-        f.requestSubmit();
+        busy(saveButton, saveNewVehicle);
     };
     selectMode(mode);
 }

@@ -20,7 +20,7 @@ export async function request(path, method = 'GET', body) {
 
     if (!response.ok) {
         const messages = { 400: 'Érvénytelen adatok.', 401: 'Bejelentkezés szükséges vagy hibás belépési adatok.', 403: 'Nincs jogosultságod.', 404: 'A keresett adat nem található.', 409: 'Ütközés történt. Frissítsd az adatokat és próbáld újra.' };
-        throw new ApiError(response.status, data?.message || data?.detail || messages[response.status] || 'Szerverhiba.');
+        throw new ApiError(response.status, `${data?.message || data?.detail || messages[response.status] || 'Szerverhiba.'} (HTTP ${response.status}: ${method} /api${path})`);
     }
 
     if (raw && data === null) throw new Error('A szerver nem JSON választ küldött.');

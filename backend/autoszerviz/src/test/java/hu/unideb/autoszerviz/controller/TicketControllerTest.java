@@ -1,6 +1,6 @@
 package hu.unideb.autoszerviz.controller;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.*;
 
 import hu.unideb.autoszerviz.model.TicketService;
@@ -14,31 +14,32 @@ class TicketControllerTest {
     HttpSession session = mock(HttpSession.class);
 
     @Test
-    void listTicketsDelegatesToModel() {
-        List<Map<String, Object>> expected = List.of(Map.of("id", 1));
-        when(service.list(null, session)).thenReturn(expected);
-        assertEquals(expected, controller.list(null, session));
+    void listReturnsFilteredTicketsFromTicketService() {
+        Map<String, Object> item = Map.of("id", 1L);
+        var expected = List.of(item);
+        when(service.list("PENDING", session)).thenReturn(expected);
+        assertEquals(expected, controller.list("PENDING", session));
     }
 
     @Test
-    void getTicketDetailsDelegatesToModel() {
-        Map<String, Object> expected = Map.of("id", 1);
+    void detailReturnsSingleTicketDetailsFromTicketService() {
+        Map<String, Object> expected = Map.of("id", 1L);
         when(service.detail(1L, session)).thenReturn(expected);
         assertEquals(expected, controller.detail(1L, session));
     }
 
     @Test
-    void updateTicketStatusDelegatesToModel() {
+    void statusDelegatesStatusUpdateToTicketServiceAndReturnsUpdatedTicket() {
         Map<String, String> body = Map.of("status", "ACCEPTED");
-        Map<String, Object> expected = Map.of("id", 1);
+        Map<String, Object> expected = Map.of("id", 1L, "status", "ACCEPTED");
         when(service.status(1L, body, session)).thenReturn(expected);
         assertEquals(expected, controller.status(1L, body, session));
     }
 
     @Test
-    void confirmTicketDelegatesToModel() {
+    void confirmDelegatesCustomerConfirmationToTicketServiceAndReturnsUpdatedTicket() {
         Map<String, Boolean> body = Map.of("approved", true);
-        Map<String, Object> expected = Map.of("id", 1);
+        Map<String, Object> expected = Map.of("id", 1L, "status", "RESOLVED");
         when(service.confirm(1L, body, session)).thenReturn(expected);
         assertEquals(expected, controller.confirm(1L, body, session));
     }

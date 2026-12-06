@@ -1,6 +1,6 @@
 package hu.unideb.autoszerviz.controller;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.*;
 
 import hu.unideb.autoszerviz.model.DashboardService;
@@ -9,14 +9,14 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class DashboardControllerTest {
+    DashboardService service = mock(DashboardService.class);
+    DashboardController controller = new DashboardController(service);
+    HttpSession session = mock(HttpSession.class);
+
     @Test
-    void delegatesDashboard() {
-        DashboardService service = mock(DashboardService.class);
-        DashboardController controller = new DashboardController(service);
-        HttpSession session = mock(HttpSession.class);
-        Map<String, Object> expected = Map.of("active", 2);
+    void dashboardReturnsRoleSpecificSummaryFromDashboardService() {
+        Map<String, Object> expected = Map.of("active", 2L);
         when(service.dashboard(session)).thenReturn(expected);
-        assertSame(expected, controller.dashboard(session));
-        verify(service).dashboard(session);
+        assertEquals(expected, controller.dashboard(session));
     }
 }

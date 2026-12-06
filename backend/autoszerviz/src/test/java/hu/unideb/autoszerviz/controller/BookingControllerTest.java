@@ -1,6 +1,6 @@
 package hu.unideb.autoszerviz.controller;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.*;
 
 import hu.unideb.autoszerviz.model.BookingService;
@@ -14,28 +14,31 @@ class BookingControllerTest {
     HttpSession session = mock(HttpSession.class);
 
     @Test
-    void listMineDelegatesToModel() {
-        List<Map<String, Object>> expected = List.of(Map.of("id", 1));
+    void mineReturnsCustomerBookingsFromBookingService() {
+        Map<String, Object> item = Map.of("id", 1L);
+        var expected = List.of(item);
         when(service.mine(session)).thenReturn(expected);
         assertEquals(expected, controller.mine(session));
     }
 
     @Test
-    void findAvailabilityDelegatesToModel() {
-        when(service.availability(1L, "2026-12-01", session)).thenReturn(List.of("09:00"));
-        assertEquals(List.of("09:00"), controller.availability(1L, "2026-12-01", session));
+    void availabilityReturnsAvailableTimeSlotsForGivenServiceAndDate() {
+        List<String> expected = List.of("08:00", "08:30");
+        when(service.availability(1L, "2026-12-01", session)).thenReturn(expected);
+        assertEquals(expected, controller.availability(1L, "2026-12-01", session));
     }
 
     @Test
-    void createBookingDelegatesToModel() {
-        Map<String, Object> body = Map.of("vehicleId", 1), expected = Map.of("id", 2);
+    void createDelegatesNewBookingRequestToBookingServiceAndReturnsResult() {
+        Map<String, Object> body = Map.of("vehicleId", 1L, "serviceId", 2L);
+        Map<String, Object> expected = Map.of("id", 10L);
         when(service.create(body, session)).thenReturn(expected);
         assertEquals(expected, controller.create(body, session));
     }
 
     @Test
-    void cancelBookingDelegatesToModel() {
-        controller.cancel(2L, session);
-        verify(service).cancel(2L, session);
+    void cancelDelegatesTicketCancellationToBookingService() {
+        controller.cancel(5L, session);
+        verify(service).cancel(5L, session);
     }
 }
