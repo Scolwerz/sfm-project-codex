@@ -74,7 +74,7 @@ public class DashboardService {
     private List<Ticket> getVisibleTickets(User user) {
         if (user.getRole() == Role.ADMIN)
             return tickets.findAllByOrderByCreatedAtDesc();
-        return tickets.findByStatusOrMechanicIdOrderByCreatedAtDesc(TicketStatus.PENDING, user.getRole());
+        return tickets.findByStatusOrMechanicIdOrderByCreatedAtDesc(TicketStatus.PENDING, user.getId());
     }
 
     private long countCustomerVehicles(User customer) {
