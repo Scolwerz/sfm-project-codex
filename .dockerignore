@@ -1,6 +1,7 @@
 
 .git
 .idea
+.postman
 **/target
 **/node_modules
 **/.DS_Store
