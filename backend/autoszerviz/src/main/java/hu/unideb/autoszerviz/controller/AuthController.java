@@ -2,6 +2,9 @@ package hu.unideb.autoszerviz.controller;
 
 import hu.unideb.autoszerviz.dto.ApiDtos.AccountDto;
 import hu.unideb.autoszerviz.dto.ApiDtos.MessageDto;
+import hu.unideb.autoszerviz.dto.ApiDtos.RegisterRequest;
+import hu.unideb.autoszerviz.dto.ApiDtos.LoginRequest;
+import hu.unideb.autoszerviz.dto.ApiDtos.ProfileUpdateRequest;
 import hu.unideb.autoszerviz.model.AuthService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.web.bind.annotation.*;

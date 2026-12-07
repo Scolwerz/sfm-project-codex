@@ -1,6 +1,12 @@
 package hu.unideb.autoszerviz.model;
 
-import hu.unideb.autoszerviz.dto.*;
+import hu.unideb.autoszerviz.dto.ApiDtos.AccountDto;
+import hu.unideb.autoszerviz.dto.ApiDtos.BrandDto;
+import hu.unideb.autoszerviz.dto.ApiDtos.CustomerDto;
+import hu.unideb.autoszerviz.dto.ApiDtos.MechanicDto;
+import hu.unideb.autoszerviz.dto.ApiDtos.ServiceTypeDto;
+import hu.unideb.autoszerviz.dto.ApiDtos.VehicleDto;
+import hu.unideb.autoszerviz.dto.ApiDtos.VehicleModelDto;
 import hu.unideb.autoszerviz.entity.*;
 import org.springframework.stereotype.Component;
 
