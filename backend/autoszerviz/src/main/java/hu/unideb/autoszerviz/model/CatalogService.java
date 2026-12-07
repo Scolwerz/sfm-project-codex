@@ -22,7 +22,7 @@ public class CatalogService {
         this.entityMapper = entityMapper;
     }
 
-    public Map<String, Object> catalog() {
+    public CatalogDto catalog() {
         return new CatalogDto(
             getActiveBrands(),
             getActiveModels(),
@@ -31,19 +31,19 @@ public class CatalogService {
     }
         
 
-    private List<Map<String, Object>> getActiveBrands() {
+    private List<BrandDto> getActiveBrands() {
         return brands.findByActiveTrueOrderByName().stream()
                 .map(entityMapper::brandToDto)
                 .toList();
     }
 
-    private List<Map<String, Object>> getActiveModels() {
+    private List<VehicleModelDto> getActiveModels() {
         return models.findByActiveTrue().stream()
                 .map(entityMapper::modelToDto)
                 .toList();
     }
 
-    private List<Map<String, Object>> getActiveServices() {
+    private List<ServiceTypeDto> getActiveServices() {
         return services.findByActiveTrueOrderByName().stream()
                 .map(entityMapper::serviceToDto)
                 .toList();

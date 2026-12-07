@@ -11,26 +11,32 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 @Configuration
 public class DemoData {
   @Bean
-  CommandLineRunner seed(UserRepository users, BrandRepository brands, VehicleModelRepository models, VehicleRepository vehicles, ServiceTypeRepository services, TicketRepository tickets, BCryptPasswordEncoder encoder) {
+  CommandLineRunner seed(
+      UserRepository users,
+      BrandRepository brands,
+      VehicleModelRepository models,
+      VehicleRepository vehicles,
+      ServiceTypeRepository services,
+      TicketRepository tickets,
+      BCryptPasswordEncoder encoder) {
     return args -> {
       User customer = users.findByEmailIgnoreCase("ugyfel@auto.hu").orElseGet(User::new);
-      customer.fullName = "Teszt Ügyfél";
-      customer.email = "ugyfel@auto.hu";
-      customer.role = Role.CUSTOMER;
-      customer.active = true;
-      if (customer.passwordHash == null || !customer.passwordHash.startsWith("$2"))
-        customer.passwordHash = encoder.encode("ugyfel");
+      customer.setFullName("Teszt Ügyfél");
+      customer.setEmail("ugyfel@auto.hu");
+      customer.setRole(Role.CUSTOMER);
+      customer.setActive(true);
+      if (customer.getPasswordHash() == null || !customer.getPasswordHash().startsWith("$2"))
+        customer.setPasswordHash(encoder.encode("ugyfel"));
       users.save(customer);
 
       User mechanic2 = users.findByEmailIgnoreCase("admin@admin.hu").orElseGet(User::new);
-      mechanic2.fullName = "Autószerelő Admin222";
-      mechanic2.email = "admin@admin.hu";
-      mechanic2.role = Role.MECHANIC;
-      mechanic2.active = true;
-      if (mechanic2.passwordHash == null || !mechanic2.passwordHash.startsWith("$2"))
-        mechanic2.passwordHash = encoder.encode("admin");
+      mechanic2.setFullName("Autószerelő Admin222");
+      mechanic2.setEmail("admin@admin.hu");
+      mechanic2.setRole(Role.MECHANIC);
+      mechanic2.setActive(true);
+      if (mechanic2.getPasswordHash() == null || !mechanic2.getPasswordHash().startsWith("$2"))
+        mechanic2.setPasswordHash(encoder.encode("admin"));
       users.save(mechanic2);
-
 
       if (brands.count() == 0) {
         String[][] data = {
@@ -47,15 +53,15 @@ public class DemoData {
         };
         for (String[] x : data) {
           Brand b = new Brand();
-          b.name = x[0];
-          b.originRegion = x[1];
+          b.setName(x[0]);
+          b.setOriginRegion(x[1]);
           brands.save(b);
         }
       }
       if (models.count() == 0)
         for (Brand b : brands.findAll()) {
           String model =
-              switch (b.name) {
+              switch (b.getName()) {
                 case "Toyota" -> "Corolla";
                 case "Volkswagen" -> "Golf";
                 case "BMW" -> "3 Series";
@@ -68,9 +74,9 @@ public class DemoData {
                 default -> "C-Class";
               };
           VehicleModel m = new VehicleModel();
-          m.brand = b;
-          m.name = model;
-          m.fuelType = "PETROL";
+          m.setBrand(b);
+          m.setName(model);
+          m.setFuelType("PETROL");
           models.save(m);
         }
       if (services.count() == 0) {
@@ -84,45 +90,45 @@ public class DemoData {
         };
         for (String[] x : data) {
           ServiceType s = new ServiceType();
-          s.name = x[0];
-          s.description = x[1];
-          s.durationMinutes = Integer.parseInt(x[2]);
+          s.setName(x[0]);
+          s.setDescription(x[1]);
+          s.setDurationMinutes(Integer.parseInt(x[2]));
           services.save(s);
         }
       }
-      if (vehicles.findByOwnerIdAndActiveTrueOrderByIdDesc(customer.id).isEmpty()) {
+      if (vehicles.findByOwnerIdAndActiveTrueOrderByIdDesc(customer.getId()).isEmpty()) {
         Brand brand =
             brands.findAll().stream()
-                .filter(b -> b.name.equals("Volkswagen"))
+                .filter(b -> b.getName().equals("Volkswagen"))
                 .findFirst()
                 .orElse(brands.findAll().get(0));
-        VehicleModel model = models.findByBrandIdAndActiveTrueOrderByName(brand.id).get(0);
+        VehicleModel model = models.findByBrandIdAndActiveTrueOrderByName(brand.getId()).get(0);
         Vehicle v = new Vehicle();
-        v.owner = customer;
-        v.brand = brand;
-        v.model = model;
-        v.year = 2018;
-        v.fuel = "Dízel";
-        v.engine = "2.0 TDI";
-        v.licensePlate = "ABC-123";
+        v.setOwner(customer);
+        v.setBrand(brand);
+        v.setModel(model);
+        v.setYear(2018);
+        v.setFuel("Dízel");
+        v.setEngine("2.0 TDI");
+        v.setLicensePlate("ABC-123");
         vehicles.save(v);
       }
       if (tickets.count() == 0) {
-        Vehicle v = vehicles.findByOwnerIdAndActiveTrueOrderByIdDesc(customer.id).get(0);
+        Vehicle v = vehicles.findByOwnerIdAndActiveTrueOrderByIdDesc(customer.getId()).get(0);
         ServiceType service =
             services.findByActiveTrueOrderByName().stream()
-                .filter(x -> x.name.equals("Olajcsere"))
+                .filter(x -> x.getName().equals("Olajcsere"))
                 .findFirst()
                 .orElse(services.findByActiveTrueOrderByName().get(0));
         LocalDate day = LocalDate.now().plusDays(2);
         while (day.getDayOfWeek().getValue() > 5) day = day.plusDays(1);
         Ticket t = new Ticket();
-        t.customer = customer;
-        t.vehicle = v;
-        t.serviceType = service;
-        t.startAt = day.atTime(10, 0);
-        t.endAt = t.startAt.plusMinutes(service.durationMinutes);
-        t.description = "Olajcsere és általános átvizsgálás";
+        t.setCustomer(customer);
+        t.setVehicle(v);
+        t.setServiceType(service);
+        t.setStartAt(day.atTime(10, 0));
+        t.setEndAt(t.getStartAt().plusMinutes(service.getDurationMinutes()));
+        t.setDescription("Olajcsere és általános átvizsgálás");
         tickets.save(t);
       }
     };
