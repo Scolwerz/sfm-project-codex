@@ -2,31 +2,35 @@ package hu.unideb.autoszerviz.entity;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
 @Table(name = "users")
+@Getter
+@Setter
+@NoArgsConstructor
 public class User {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    public Long id;
+    private Long id;
 
     @Column(name = "full_name", nullable = false)
-    public String fullName;
+    private String fullName;
 
     @Column(nullable = false, unique = true)
-    public String email;
+    private String email;
 
     @Column(name = "password_hash", nullable = false)
-    public String passwordHash;
+    private String passwordHash;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    public Role role = Role.CUSTOMER;
+    private Role role = Role.CUSTOMER;
 
-    public boolean active = true;
+    private boolean active = true;
 
     @Column(name = "created_at")
-    public LocalDateTime createdAt = LocalDateTime.now();
-
-    public User() {}
+    private LocalDateTime createdAt = LocalDateTime.now();
 }

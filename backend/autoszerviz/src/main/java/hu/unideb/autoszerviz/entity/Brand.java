@@ -1,21 +1,25 @@
 package hu.unideb.autoszerviz.entity;
 
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
 @Table(name = "vehicle_brands")
+@Getter
+@Setter
+@NoArgsConstructor
 public class Brand {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    public Long id;
+    private Long id;
 
     @Column(nullable = false, unique = true)
-    public String name;
+    private String name;
 
     @Column(name = "origin_region")
-    public String originRegion;
+    private String originRegion;
 
-    public boolean active = true;
-
-    public Brand() {}
+    private boolean active = true;
 }

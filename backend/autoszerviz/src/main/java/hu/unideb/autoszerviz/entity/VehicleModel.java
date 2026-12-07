@@ -1,28 +1,32 @@
 package hu.unideb.autoszerviz.entity;
 
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
 @Table(name = "vehicle_models")
+@Getter
+@Setter
+@NoArgsConstructor
 public class VehicleModel {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    public Long id;
+    private Long id;
 
     @ManyToOne(optional = false)
     @JoinColumn(name = "brand_id")
-    public Brand brand;
+    private Brand brand;
 
     @Column(nullable = false)
-    public String name;
+    private String name;
 
     @Column(name = "engine_type")
-    public String engineType;
+    private String engineType;
 
     @Column(name = "fuel_type")
-    public String fuelType = "Benzin";
+    private String fuelType = "PETROL";
 
-    public boolean active = true;
-
-    public VehicleModel() {}
+    private boolean active = true;
 }

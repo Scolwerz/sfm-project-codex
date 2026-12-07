@@ -1,8 +1,10 @@
 package hu.unideb.autoszerviz.controller;
 
+import hu.unideb.autoszerviz.dto.ApiDtos.BookingRequest;
+import hu.unideb.autoszerviz.dto.ApiDtos.TicketDto;
 import hu.unideb.autoszerviz.model.BookingService;
 import jakarta.servlet.http.HttpSession;
-import java.util.*;
+import java.util.List;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -15,7 +17,7 @@ public class BookingController {
     }
 
     @GetMapping("/tickets/mine")
-    public List<Map<String, Object>> mine(HttpSession session) {
+    public List<TicketDto> mine(HttpSession session) {
         return service.mine(session);
     }
 
@@ -26,7 +28,7 @@ public class BookingController {
     }
 
     @PostMapping("/tickets")
-    public Map<String, Object> create(@RequestBody Map<String, Object> body, HttpSession session) {
+    public TicketDto create(@RequestBody BookingRequest body, HttpSession session) {
         return service.create(body, session);
     }
 

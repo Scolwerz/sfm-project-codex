@@ -1,8 +1,11 @@
 package hu.unideb.autoszerviz.controller;
 
+import hu.unideb.autoszerviz.dto.ApiDtos.VehicleCreatedDto;
+import hu.unideb.autoszerviz.dto.ApiDtos.VehicleDto;
+import hu.unideb.autoszerviz.dto.ApiDtos.VehicleRequest;
 import hu.unideb.autoszerviz.model.VehicleService;
 import jakarta.servlet.http.HttpSession;
-import java.util.*;
+import java.util.List;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -15,12 +18,12 @@ public class VehicleController {
     }
 
     @GetMapping("/vehicles")
-    public List<Map<String, Object>> myVehicles(HttpSession session) {
+    public List<VehicleDto> myVehicles(HttpSession session) {
         return service.myVehicles(session);
     }
 
     @PostMapping("/vehicles")
-    public Map<String, Object> addVehicle(@RequestBody Map<String, Object> body, HttpSession session) {
+    public VehicleCreatedDto addVehicle(@RequestBody VehicleRequest body, HttpSession session) {
         return service.addVehicle(body, session);
     }
 

@@ -1,89 +1,71 @@
-
 package hu.unideb.autoszerviz.model;
 
+import hu.unideb.autoszerviz.dto.*;
 import hu.unideb.autoszerviz.entity.*;
-import java.util.Map;
 import org.springframework.stereotype.Component;
 
 @Component
 public class EntityViewMapper {
-    public Map<String, Object> brandToMap(Brand brand) {
-        return Map.of(
-            "id", brand.id,
-            "name", brand.name,
-            "origin", brand.originRegion == null ? "" : brand.originRegion
-        );
+    public BrandDto brandToDto(Brand brand) {
+        return new BrandDto(
+            brand.getId(),
+            brand.getName(),
+            valueOrEmpty(brand.getOriginRegion()));
     }
 
-    public Map<String, Object> modelToMap(VehicleModel model) {
-        return Map.of(
-            "id", model.id,
-            "brandId", model.brand.id,
-            "name", model.name,
-            "fuel", model.fuelType == null ? "" : model.fuelType,
-            "engine", model.engineType == null ? "" : model.engineType
-        );
+    public VehicleModelDto modelToDto(VehicleModel model) {
+        return new VehicleModelDto(
+            model.getId(),
+            model.getBrand().getId(),
+            model.getName(),
+            valueOrEmpty(model.getFuelType()),
+            valueOrEmpty(model.getEngineType()));
     }
 
-    public Map<String, Object> serviceToMap(ServiceType service) {
-        return Map.of(
-            "id", service.id,
-            "name", service.name,
-            "description", service.description == null ? "" : service.description,
-            "durationMinutes", service.durationMinutes
-        );
+    public ServiceTypeDto serviceToDto(ServiceType service) {
+        return new ServiceTypeDto(
+            service.getId(),
+            service.getName(),
+            valueOrEmpty(service.getDescription()),
+            service.getDurationMinutes());
     }
 
-    public Map<String, Object> vehicleToMap(Vehicle vehicle) {
-        return Map.of(
-            "id", vehicle.id,
-            "brandId", vehicle.brand.id,
-            "brand", vehicle.brand.name,
-            "origin", vehicle.brand.originRegion == null ? "" : vehicle.brand.originRegion,
-            "modelId", vehicle.model.id,
-            "model", vehicle.model.name,
-            "year", vehicle.year,
-            "fuel", vehicle.fuel == null ? "" : vehicle.fuel,
-            "engine", vehicle.engine == null ? "" : vehicle.engine,
-            "licensePlate", vehicle.licensePlate == null ? "" : vehicle.licensePlate
-        );
+    public VehicleDto vehicleToDto(Vehicle vehicle) {
+        return new VehicleDto(
+            vehicle.getId(),
+            vehicle.getBrand().getId(),
+            vehicle.getBrand().getName(),
+            valueOrEmpty(vehicle.getBrand().getOriginRegion()),
+            vehicle.getModel().getId(),
+            vehicle.getModel().getName(),
+            vehicle.getYear(),
+            valueOrEmpty(vehicle.getFuel()),
+            valueOrEmpty(vehicle.getEngine()),
+            valueOrEmpty(vehicle.getLicensePlate()));
     }
 
-    // Auth account megjelenítés
-    public Map<String, Object> userToAccountMap(User user) {
-        return Map.of(
-            "id", user.id,
-            "name", user.fullName,
-            "email", user.email,
-            "role", user.role.name()
-        );
+    public AccountDto userToAccountDto(User user) {
+        return new AccountDto(
+            user.getId(),
+            user.getFullName(),
+            user.getEmail(),
+            user.getRole().name());
     }
 
-    // ticketen belüli megjelenítés
-    public Map<String, Object> vehicleToTicketMap(Vehicle vehicle) {
-        return Map.of(
-            "id", vehicle.id,
-            "brand", vehicle.brand.name,
-            "origin", vehicle.brand.originRegion == null ? "" : vehicle.brand.originRegion,
-            "model", vehicle.model.name,
-            "year", vehicle.year,
-            "fuel", vehicle.fuel == null ? "" : vehicle.fuel,
-            "engine", vehicle.engine == null ? "" : vehicle.engine,
-            "licensePlate", vehicle.licensePlate == null ? "" : vehicle.licensePlate
-        );
-    }
-    public Map<String, Object> userToTicketMap(User user) {
-        return Map.of(
-            "id", user.id,
-            "name", user.fullName,
-            "email", user.email
-        );
-    }
-    public Map<String, Object> mechanicToTicketMap(User mechanic) {
-        return Map.of(
-            "id", mechanic.id,
-            "name", mechanic.fullName
-        );
+    public CustomerDto userToTicketDto(User user) {
+        return new CustomerDto(
+            user.getId(),
+            user.getFullName(),
+            user.getEmail());
     }
 
+    public MechanicDto mechanicToTicketDto(User mechanic) {
+        return new MechanicDto(
+            mechanic.getId(),
+            mechanic.getFullName());
+    }
+
+    private String valueOrEmpty(String value) {
+        return value == null ? "" : value;
+    }
 }

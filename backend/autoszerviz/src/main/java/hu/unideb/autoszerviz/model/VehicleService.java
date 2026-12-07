@@ -1,10 +1,12 @@
 package hu.unideb.autoszerviz.model;
 
+import hu.unideb.autoszerviz.dto.ApiDtos.VehicleCreatedDto;
+import hu.unideb.autoszerviz.dto.ApiDtos.VehicleDto;
+import hu.unideb.autoszerviz.dto.ApiDtos.VehicleRequest;
 import hu.unideb.autoszerviz.entity.*;
 import hu.unideb.autoszerviz.repository.*;
 import jakarta.servlet.http.HttpSession;
-import java.time.*;
-import java.util.*;
+import java.util.List;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -25,38 +27,39 @@ public class VehicleService {
         this.entityMapper = entityMapper;
     }
 
-    public List<Map<String, Object>> myVehicles(HttpSession session) {
+    public List<VehicleDto> myVehicles(HttpSession session) {
         User user = access.currentUser(session);
         access.requireRole(user, Role.CUSTOMER);
 
-        return vehicles.findByOwnerIdAndActiveTrueOrderByIdDesc(user.id).stream()
-            .map(entityMapper::vehicleToMap)
+        return vehicles.findByOwnerIdAndActiveTrueOrderByIdDesc(user.getId()).stream()
+            .map(entityMapper::vehicleToDto)
             .toList();
     }
 
-    public Map<String, Object> addVehicle(Map<String, Object> body, HttpSession session) {
+    public VehicleCreatedDto addVehicle(VehicleRequest body, HttpSession session) {
         User user = access.currentUser(session);
         access.requireRole(user, Role.CUSTOMER);
 
-        Long brandId = Long.valueOf(body.get("brandId").toString());
-        Long modelId = Long.valueOf(body.get("modelId").toString());
+        Long brandId = body.brandId();
+        Long modelId = body.modelId();
 
         Vehicle vehicle = new Vehicle();
-        vehicle.owner = user;
-        vehicle.brand = brands
+        vehicle.setOwner(user);
+        vehicle.setBrand(brands
                 .findById(brandId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "A kiválasztott márka nem található."));
-        vehicle.model = models
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "A kiválasztott márka nem található.")));
+        vehicle.setModel(models
                 .findById(modelId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "A kiválasztott modell nem található."));
-        if (!vehicle.model.brand.id.equals(vehicle.brand.id))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "A kiválasztott modell nem található.")));
+        if (!vehicle.getModel().getBrand().getId().equals(vehicle.getBrand().getId()))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A modell nem ehhez a márkához tartozik.");
-        vehicle.year = Integer.parseInt(body.get("year").toString());
-        vehicle.fuel = (String) body.get("fuel");
-        vehicle.engine = (String) body.getOrDefault("engine", "");
-        vehicle.licensePlate = (String) body.getOrDefault("licensePlate", "");
+        
+        vehicle.setYear(body.year());
+        vehicle.setFuel(body.fuel());
+        vehicle.setEngine(body.engine() == null ? "" : body.engine());
+        vehicle.setLicensePlate(body.licensePlate() == null ? "" : body.licensePlate());
         vehicles.save(vehicle);
-        return Map.of("id", vehicle.id);
+        return new VehicleCreatedDto(vehicle.getId());
     }
 
     public void deleteVehicle(Long id, HttpSession session) {
@@ -64,9 +67,10 @@ public class VehicleService {
         access.requireRole(user, Role.CUSTOMER);
 
         Vehicle vehicle = vehicles
-                .findByIdAndOwnerIdAndActiveTrue(id, user.id)
+                .findByIdAndOwnerIdAndActiveTrue(id, user.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        vehicle.active = false;
+
+        vehicle.setActive(false);
         vehicles.save(vehicle);
     }
 }

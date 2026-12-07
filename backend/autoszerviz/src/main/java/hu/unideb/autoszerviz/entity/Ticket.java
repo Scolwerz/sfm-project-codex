@@ -2,50 +2,54 @@ package hu.unideb.autoszerviz.entity;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
 @Table(name = "work_tickets")
+@Getter
+@Setter
+@NoArgsConstructor
 public class Ticket {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    public Long id;
+    private Long id;
 
     @ManyToOne(optional = false)
     @JoinColumn(name = "customer_id")
-    public User customer;
+    private User customer;
 
     @ManyToOne(optional = false)
     @JoinColumn(name = "vehicle_id")
-    public Vehicle vehicle;
+    private Vehicle vehicle;
 
     @ManyToOne(optional = false)
     @JoinColumn(name = "service_type_id")
-    public ServiceType serviceType;
+    private ServiceType serviceType;
 
     @ManyToOne
     @JoinColumn(name = "assigned_mechanic_id")
-    public User mechanic;
+    private User mechanic;
 
     @Column(name = "start_at", nullable = false)
-    public LocalDateTime startAt;
+    private LocalDateTime startAt;
 
     @Column(name = "end_at", nullable = false)
-    public LocalDateTime endAt;
+    private LocalDateTime endAt;
 
     @Column(length = 1000)
-    public String description;
+    private String description;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    public TicketStatus status = TicketStatus.PENDING;
+    private TicketStatus status = TicketStatus.PENDING;
 
     @Column(name = "created_at", nullable = false)
-    public LocalDateTime createdAt = LocalDateTime.now();
+    private LocalDateTime createdAt = LocalDateTime.now();
 
     @Column(name = "closed_at")
-    public LocalDateTime closedAt;
+    private LocalDateTime closedAt;
 
-    @Version public long version;
-
-    public Ticket() {}
+    @Version private long version;
 }

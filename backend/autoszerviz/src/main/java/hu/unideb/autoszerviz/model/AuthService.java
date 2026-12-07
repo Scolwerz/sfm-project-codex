@@ -1,10 +1,10 @@
 package hu.unideb.autoszerviz.model;
 
+import hu.unideb.autoszerviz.dto.ApiDtos.*;
 import hu.unideb.autoszerviz.entity.*;
 import hu.unideb.autoszerviz.repository.*;
 import jakarta.servlet.http.HttpSession;
-import java.time.*;
-import java.util.*;
+import java.util.Objects;
 import org.springframework.http.*;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -55,61 +55,62 @@ public class AuthService {
 
 
 
-    public Map<String, Object> register(Map<String, String> body, HttpSession session) {
-        String name = body.getOrDefault("name", "").trim();
-        String email = body.getOrDefault("email", "").trim().toLowerCase();
-        String password = body.getOrDefault("password", "");
-        
+    public AccountDto register(RegisterRequest body, HttpSession session) {
+        String name = Objects.toString(body.name(), "").trim();
+        String email = Objects.toString(body.email(), "").trim().toLowerCase();
+        String password = Objects.toString(body.password(), "");
+
         validateRegistrationData(name, email, password);
         checkEmailAvailability(email);
 
         User user = new User();
-        user.fullName = name;
-        user.email = email;
-        user.passwordHash = encoder.encode(password);
-        user.role = Role.CUSTOMER;
+        user.setFullName(name);
+        user.setEmail(email);
+        user.setPasswordHash(encoder.encode(password));
+        user.setRole(Role.CUSTOMER);
         users.save(user);
-        session.setAttribute("uid", user.id);
-        return entityMapper.userToAccountMap(user);
+        session.setAttribute("uid", user.getId());
+        return entityMapper.userToAccountDto(user);
     }
 
-    public Map<String, Object> login(Map<String, String> body, HttpSession session) {
-        String email = body.getOrDefault("email", "");
-        String password = body.getOrDefault("password", "");
-        User user = users.findByEmailIgnoreCase(email)
-                .filter(account -> account.active)
-                .filter(account -> encoder.matches(password, account.passwordHash))
+    public AccountDto login(LoginRequest body, HttpSession session) {
+        String email = Objects.toString(body.email(), "");
+        String password = Objects.toString(body.password(), "");
+        User user = users
+            .findByEmailIgnoreCase(email)
+            .filter(account -> account.isActive())
+            .filter(account -> encoder.matches(password, account.getPasswordHash()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Hibás e-mail cím vagy jelszó."));
 
-        session.setAttribute("uid", user.id);
-        return entityMapper.userToAccountMap(user);
+        session.setAttribute("uid", user.getId());
+        return entityMapper.userToAccountDto(user);
     }
 
-    public Map<String, Object> me(HttpSession session) {
+    public AccountDto me(HttpSession session) {
         User user = access.currentUser(session);
-        return entityMapper.userToAccountMap(user);
+        return entityMapper.userToAccountDto(user);
     }
     
-    public Map<String, String> logout(HttpSession session) {
+    public MessageDto logout(HttpSession session) {
         session.invalidate();
-        return Map.of("message", "Sikeres kijelentkezés");
+        return new MessageDto("Sikeres kijelentkezés");
     }
 
     // Profiladatok módosítása
-    public Map<String, Object> profile(Map<String, String> body, HttpSession session) {
+    public AccountDto profile(ProfileUpdateRequest body, HttpSession session) {
         User user = access.currentUser(session);
-        String name = body.getOrDefault("name", user.fullName).trim();
-        String password = body.get("password");
-        
+        String name = Objects.toString(body.name(), user.getFullName()).trim();
+        String password = body.password();
+
         validateName(name);
-        user.fullName = name;
+        user.setFullName(name);
 
         if (password != null && !password.isBlank()) {
             validatePassword(password);
-            user.passwordHash = encoder.encode(password);
+            user.setPasswordHash(encoder.encode(password));
         }
-    
+
         users.save(user);
-        return entityMapper.userToAccountMap(user);
+        return entityMapper.userToAccountDto(user);
     }
 }

@@ -1,23 +1,27 @@
 package hu.unideb.autoszerviz.entity;
 
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
 @Table(name = "service_types")
+@Getter
+@Setter
+@NoArgsConstructor
 public class ServiceType {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    public Long id;
+    private Long id;
 
     @Column(nullable = false, unique = true)
-    public String name;
+    private String name;
 
-    public String description;
+    private String description;
 
     @Column(name = "duration_minutes", nullable = false)
-    public int durationMinutes;
+    private int durationMinutes;
 
-    public boolean active = true;
-
-    public ServiceType() {}
+    private boolean active = true;
 }

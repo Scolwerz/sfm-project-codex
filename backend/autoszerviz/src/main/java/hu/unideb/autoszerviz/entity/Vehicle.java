@@ -2,37 +2,41 @@ package hu.unideb.autoszerviz.entity;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
 @Table(name = "vehicles")
+@Getter
+@Setter
+@NoArgsConstructor
 public class Vehicle {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    public Long id;
+    private Long id;
 
     @ManyToOne(optional = false)
     @JoinColumn(name = "owner_id")
-    public User owner;
+    private User owner;
 
     @ManyToOne(optional = false)
     @JoinColumn(name = "brand_id")
-    public Brand brand;
+    private Brand brand;
 
     @ManyToOne(optional = false)
     @JoinColumn(name = "model_id")
-    public VehicleModel model;
+    private VehicleModel model;
 
-    public int year;
+    private int year;
 
     @Column(name = "license_plate")
-    public String licensePlate;
+    private String licensePlate;
 
-    public String fuel;
-    public String engine;
-    public boolean active = true;
+    private String fuel;
+    private String engine;
+    private boolean active = true;
 
     @Column(name = "created_at")
-    public LocalDateTime createdAt = LocalDateTime.now();
-
-    public Vehicle() {}
+    private LocalDateTime createdAt = LocalDateTime.now();
 }

@@ -27,10 +27,9 @@ public class AccessService {
     }
 
     public User requireRole(User user, Role... allowed) {
-        if (Arrays.stream(allowed).noneMatch(role -> role == user.role))
+        if (Arrays.stream(allowed).noneMatch(role -> role == user.getRole()))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
 
         return user;
     }
-
 }

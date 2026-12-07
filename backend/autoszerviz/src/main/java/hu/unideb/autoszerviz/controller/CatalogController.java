@@ -1,7 +1,7 @@
 package hu.unideb.autoszerviz.controller;
 
+import hu.unideb.autoszerviz.dto.ApiDtos.CatalogDto;
 import hu.unideb.autoszerviz.model.CatalogService;
-import java.util.Map;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -14,7 +14,7 @@ public class CatalogController {
     }
 
     @GetMapping("/catalog")
-    public Map<String, Object> catalog() {
+    public CatalogDto catalog() {
         return service.catalog();
     }
-    }
+}

@@ -1,8 +1,8 @@
 package hu.unideb.autoszerviz.controller;
 
+import hu.unideb.autoszerviz.dto.ApiDtos.DashboardDto;
 import hu.unideb.autoszerviz.model.DashboardService;
 import jakarta.servlet.http.HttpSession;
-import java.util.Map;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -15,7 +15,7 @@ public class DashboardController {
     }
 
     @GetMapping("/dashboard")
-    public Map<String, Object> dashboard(HttpSession session) {
+    public DashboardDto dashboard(HttpSession session) {
         return service.dashboard(session);
     }
 }

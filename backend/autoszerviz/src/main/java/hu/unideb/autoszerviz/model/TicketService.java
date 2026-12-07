@@ -1,5 +1,8 @@
 package hu.unideb.autoszerviz.model;
 
+import hu.unideb.autoszerviz.dto.ApiDtos.TicketConfirmationRequest;
+import hu.unideb.autoszerviz.dto.ApiDtos.TicketDto;
+import hu.unideb.autoszerviz.dto.ApiDtos.TicketStatusRequest;
 import hu.unideb.autoszerviz.entity.*;
 import hu.unideb.autoszerviz.repository.*;
 import jakarta.servlet.http.HttpSession;
@@ -36,30 +39,30 @@ public class TicketService {
 
     // Ticket elfogadás (szerelőhöz rendelés)
     private void acceptTicket(Ticket ticket, User mechanic) {
-        boolean alreadyAccepted = ticket.status != TicketStatus.PENDING;
-        boolean hasScheduleConflict = tickets.mechanicOverlap(mechanic.id, BLOCKING_STATUSES, ticket.startAt, ticket.endAt);
+        boolean alreadyAccepted = ticket.getStatus() != TicketStatus.PENDING;
+        boolean hasScheduleConflict = tickets.mechanicOverlap(mechanic.getId(), BLOCKING_STATUSES, ticket.getStartAt(), ticket.getEndAt());
         if (alreadyAccepted || hasScheduleConflict)
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A ticketet már elfogadták, vagy ütközik egy saját időpontoddal.");
         
-        ticket.mechanic = mechanic;
-        ticket.status = TicketStatus.ACCEPTED;
+        ticket.setMechanic(mechanic);
+        ticket.setStatus(TicketStatus.ACCEPTED);
     }
 
     // Szerelőhöz rendelt ticket státuszmódosítása
     private void updateAssignedTicket(Ticket ticket, User mechanic, TicketStatus nextStatus) {
         checkAssignedMechanic(ticket, mechanic);
-        validateStatusTransition(ticket.status, nextStatus);
+        validateStatusTransition(ticket.getStatus(), nextStatus);
 
-        ticket.status = nextStatus;
+        ticket.setStatus(nextStatus);
         if (nextStatus == TicketStatus.PENDING)
-            ticket.mechanic = null;
+            ticket.setMechanic(null);
         if (nextStatus == TicketStatus.AWAITING_CUSTOMER)
-            ticket.closedAt = LocalDateTime.now();
+            ticket.setClosedAt(LocalDateTime.now());
     }
 
     // Ellenőrzi hogy a szerelőhöz tartozik-e a ticket
     private void checkAssignedMechanic(Ticket ticket, User mechanic) {
-        boolean isAssignedToMechanic = ticket.mechanic != null && ticket.mechanic.id.equals(mechanic.id);
+        boolean isAssignedToMechanic = ticket.getMechanic() != null && ticket.getMechanic().getId().equals(mechanic.getId());
         if (!isAssignedToMechanic)
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Csak a hozzárendelt szerelő módosíthatja ezt a munkát.");
     }
@@ -80,20 +83,20 @@ public class TicketService {
 
     // Ügyfél jogosultságának ellenőrzése
     private void checkCustomerOwnership(Ticket ticket, User customer) {
-        if (!customer.id.equals(ticket.customer.id))
+        if (!customer.getId().equals(ticket.getCustomer().getId()))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
     }
 
     // Foglalás részleteinek megtekintési jogosultsága
     private void checkDetailPermission(Ticket ticket, User user) {
-        boolean isCustomer = user.role == Role.CUSTOMER;
-        boolean isMechanic = user.role == Role.MECHANIC;
-        boolean isAssignedToOtherMechanic = ticket.mechanic != null && !user.id.equals(ticket.mechanic.id);
+        boolean isCustomer = user.getRole() == Role.CUSTOMER;
+        boolean isMechanic = user.getRole() == Role.MECHANIC;
+        boolean isAssignedToOtherMechanic = ticket.getMechanic() != null && !user.getId().equals(ticket.getMechanic().getId());
 
         if (isCustomer)
             checkCustomerOwnership(ticket, user);
 
-        if (isMechanic && ticket.status != TicketStatus.PENDING && isAssignedToOtherMechanic)
+        if (isMechanic && ticket.getStatus() != TicketStatus.PENDING && isAssignedToOtherMechanic)
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
     }
 
@@ -107,16 +110,16 @@ public class TicketService {
     }
 
     private List<Ticket> findVisibleTickets(String status, User user) {
-        if (user.role == Role.ADMIN)
+        if (user.getRole() == Role.ADMIN)
             return findTicketsByStatus(status);
 
         if (status == null)
-            return tickets.findByStatusOrMechanicIdOrderByCreatedAtDesc(TicketStatus.PENDING, user.id);
+            return tickets.findByStatusOrMechanicIdOrderByCreatedAtDesc(TicketStatus.PENDING, user.getId());
 
         TicketStatus ticketStatus = TicketStatus.valueOf(status);
         if (ticketStatus == TicketStatus.PENDING)
             return tickets.findByStatusOrderByCreatedAtDesc(ticketStatus);
-        return tickets.findByStatusAndMechanicIdOrderByCreatedAtDesc(ticketStatus, user.id);
+        return tickets.findByStatusAndMechanicIdOrderByCreatedAtDesc(ticketStatus, user.getId());
     }
 
 
@@ -124,57 +127,57 @@ public class TicketService {
 
 
     // Ticketek listája státusz és jog alapján
-    public List<Map<String, Object>> list(String status, HttpSession session) {
+    public List<TicketDto> list(String status, HttpSession session) {
         User user = access.currentUser(session);
         access.requireRole(user, Role.MECHANIC, Role.ADMIN);
 
         return findVisibleTickets(status, user).stream()
-                .map(ticketMapper::toView)
+                .map(ticketMapper::toDto)
                 .toList();
     }
 
     // Ticket adatainak lekérdezése
-    public Map<String, Object> detail(Long id, HttpSession session) {
+    public TicketDto detail(Long id, HttpSession session) {
         User user = access.currentUser(session);
         Ticket ticket = tickets.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         
         checkDetailPermission(ticket, user);
         
-        return ticketMapper.toView(ticket);
+        return ticketMapper.toDto(ticket);
     }
 
     // Ticket státusz módosítés
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    public Map<String, Object> status(Long id, Map<String, String> body, HttpSession session) {
+    public TicketDto status(Long id, TicketStatusRequest body, HttpSession session) {
         User user = access.currentUser(session);
         access.requireRole(user, Role.MECHANIC, Role.ADMIN);
         services.lockAllForBooking();
 
         Ticket ticket = tickets.lockById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        TicketStatus nextStatus = TicketStatus.valueOf(body.get("status"));
+        TicketStatus nextStatus = body.status();
         if (nextStatus == TicketStatus.ACCEPTED)
             acceptTicket(ticket, user);
         else
             updateAssignedTicket(ticket, user, nextStatus);
 
-        return ticketMapper.toView(ticket);
+        return ticketMapper.toDto(ticket);
     }
 
 
     @Transactional
-    public Map<String, Object> confirm(Long id, Map<String, Boolean> body, HttpSession session) {
+    public TicketDto confirm(Long id, TicketConfirmationRequest body, HttpSession session) {
         User user = access.currentUser(session);
         access.requireRole(user, Role.CUSTOMER);
 
         Ticket ticket = tickets.lockById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         
         checkCustomerOwnership(ticket, user);
-        if (ticket.status != TicketStatus.AWAITING_CUSTOMER)
+        if (ticket.getStatus() != TicketStatus.AWAITING_CUSTOMER)
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Ez a munka nem vár visszaigazolásra.");
 
-        boolean approved = Boolean.TRUE.equals(body.get("approved"));
-        ticket.status = approved ? TicketStatus.RESOLVED : TicketStatus.COMPLAINT;
+        boolean approved = Boolean.TRUE.equals(body.approved());
+        ticket.setStatus(approved ? TicketStatus.RESOLVED : TicketStatus.COMPLAINT);
         
-        return ticketMapper.toView(ticket);
+        return ticketMapper.toDto(ticket);
     }
 }

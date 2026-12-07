@@ -1,8 +1,11 @@
 package hu.unideb.autoszerviz.controller;
 
+import hu.unideb.autoszerviz.dto.ApiDtos.TicketConfirmationRequest;
+import hu.unideb.autoszerviz.dto.ApiDtos.TicketDto;
+import hu.unideb.autoszerviz.dto.ApiDtos.TicketStatusRequest;
 import hu.unideb.autoszerviz.model.TicketService;
 import jakarta.servlet.http.HttpSession;
-import java.util.*;
+import java.util.List;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -15,23 +18,24 @@ public class TicketController {
     }
 
     @GetMapping("/tickets")
-    public List<Map<String, Object>> list(
-        @RequestParam(required = false) String status, HttpSession session) {
+    public List<TicketDto> list(@RequestParam(required = false) String status, HttpSession session) {
         return service.list(status, session);
     }
 
     @GetMapping("/tickets/{id}")
-    public Map<String, Object> detail(@PathVariable Long id, HttpSession session) {
+    public TicketDto detail(@PathVariable Long id, HttpSession session) {
         return service.detail(id, session);
     }
 
     @PutMapping("/tickets/{id}/status")
-    public Map<String, Object> status(@PathVariable Long id, @RequestBody Map<String, String> body, HttpSession session) {
+    public TicketDto status(
+        @PathVariable Long id, @RequestBody TicketStatusRequest body, HttpSession session) {
         return service.status(id, body, session);
     }
 
     @PutMapping("/tickets/{id}/confirm")
-    public Map<String, Object> confirm(@PathVariable Long id, @RequestBody Map<String, Boolean> body, HttpSession session) {
+    public TicketDto confirm(
+        @PathVariable Long id, @RequestBody TicketConfirmationRequest body, HttpSession session) {
         return service.confirm(id, body, session);
     }
 }

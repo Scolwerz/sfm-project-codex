@@ -1,35 +1,28 @@
 package hu.unideb.autoszerviz.model;
 
+import hu.unideb.autoszerviz.dto.ApiDtos.TicketDto;
 import hu.unideb.autoszerviz.entity.Ticket;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import org.springframework.stereotype.Component;
 
 @Component
 public class TicketViewMapper {
-    private final EntityViewMapper entityMapper;
+  private final EntityViewMapper entityMapper;
 
-    public TicketViewMapper(EntityViewMapper entityMapper) {
-        this.entityMapper = entityMapper;
-    }
+  public TicketViewMapper(EntityViewMapper entityMapper) {
+    this.entityMapper = entityMapper;
+  }
 
-    public Map<String, Object> toView(Ticket ticket) {
-        Map<String, Object> x = new LinkedHashMap<>();
-        
-        x.put("id", ticket.id);
-        x.put("customer", entityMapper.userToTicketMap(ticket.customer));
-        x.put("vehicle", entityMapper.vehicleToTicketMap(ticket.vehicle));
-        x.put("service", entityMapper.serviceToMap(ticket.serviceType));
-        x.put("mechanic", ticket.mechanic == null ? null : entityMapper.mechanicToTicketMap(ticket.mechanic));
-
-        x.put("startAt", ticket.startAt.toString());
-        x.put("endAt", ticket.endAt.toString());
-        x.put("description", ticket.description == null ? "" : ticket.description);
-        x.put("status", ticket.status.name());
-        x.put("createdAt", ticket.createdAt.toString());
-
-        return x;
-    }
-
-
+  public TicketDto toDto(Ticket ticket) {
+    return new TicketDto(
+        ticket.getId(),
+        entityMapper.userToTicketDto(ticket.getCustomer()),
+        entityMapper.vehicleToDto(ticket.getVehicle()),
+        entityMapper.serviceToDto(ticket.getServiceType()),
+        ticket.getMechanic() == null ? null : entityMapper.mechanicToTicketDto(ticket.getMechanic()),
+        ticket.getStartAt().toString(),
+        ticket.getEndAt().toString(),
+        ticket.getDescription() == null ? "" : ticket.getDescription(),
+        ticket.getStatus().name(),
+        ticket.getCreatedAt().toString());
+  }
 }

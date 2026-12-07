@@ -1,5 +1,7 @@
 package hu.unideb.autoszerviz.model;
 
+import hu.unideb.autoszerviz.dto.ApiDtos.BookingRequest;
+import hu.unideb.autoszerviz.dto.ApiDtos.TicketDto;
 import hu.unideb.autoszerviz.entity.*;
 import hu.unideb.autoszerviz.repository.*;
 import jakarta.servlet.http.HttpSession;
@@ -49,7 +51,7 @@ public class BookingService {
         return date.getDayOfWeek().getValue() > LAST_WORKDAY;
     }
     private boolean isOutsideWorkingHours(LocalDateTime start, ServiceType svc) {
-        LocalTime end = start.toLocalTime().plusMinutes(svc.durationMinutes);
+        LocalTime end = start.toLocalTime().plusMinutes(svc.getDurationMinutes());
         return start.toLocalTime().isBefore(OPENING_TIME) || end.isAfter(CLOSING_TIME);
     }
     private boolean isTooSoon(LocalDateTime start) {
@@ -68,7 +70,7 @@ public class BookingService {
     }
 
     private boolean overlaps(Ticket ticket, LocalDateTime start, LocalDateTime end) {
-        return ticket.startAt.isBefore(end) && ticket.endAt.isAfter(start);
+        return ticket.getStartAt().isBefore(end) && ticket.getEndAt().isAfter(start);
     }
     private long countOverlappingBookings(LocalDateTime start, LocalDateTime end) {
         return tickets.countByStatusInAndStartAtBeforeAndEndAtAfter(RESERVED_BOOKING_STATUSES, end, start);
@@ -83,13 +85,13 @@ public class BookingService {
 
 
     // Saját foglalások
-    public List<Map<String, Object>> mine(HttpSession session) {
+    public List<TicketDto> mine(HttpSession session) {
         User user = access.currentUser(session);
         access.requireRole(user, Role.CUSTOMER);
         LocalDateTime now = LocalDateTime.now();
-        return tickets.findByCustomerIdOrderByStartAtDesc(user.id).stream()
-                .sorted(Comparator.comparingLong(ticket -> Math.abs(Duration.between(now, ticket.startAt).toMinutes())))
-                .map(ticketMapper::toView)
+        return tickets.findByCustomerIdOrderByStartAtDesc(user.getId()).stream()
+                .sorted(Comparator.comparingLong(ticket -> Math.abs(Duration.between(now, ticket.getStartAt()).toMinutes())))
+                .map(ticketMapper::toDto)
                 .toList();
     }
 
@@ -112,9 +114,9 @@ public class BookingService {
         List<Ticket> existingTickets = tickets.findByStatusInAndStartAtBeforeAndEndAtAfter(RESERVED_BOOKING_STATUSES, workdayEnd, workdayStart);
         
         List<String> availableSlots = new ArrayList<>();
-        for (LocalTime startTime = OPENING_TIME; !startTime.plusMinutes(svc.durationMinutes).isAfter(CLOSING_TIME); startTime = startTime.plusMinutes(SLOT_INTERVAL_MINUTES)) {
+        for (LocalTime startTime = OPENING_TIME; !startTime.plusMinutes(svc.getDurationMinutes()).isAfter(CLOSING_TIME); startTime = startTime.plusMinutes(SLOT_INTERVAL_MINUTES)) {
             LocalDateTime start = selectedDate.atTime(startTime);
-            LocalDateTime end = start.plusMinutes(svc.durationMinutes);
+            LocalDateTime end = start.plusMinutes(svc.getDurationMinutes());
             if (isTooSoon(start))
                 continue;
 
@@ -130,23 +132,23 @@ public class BookingService {
 
     // Új foglalás
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    public Map<String, Object> create(Map<String, Object> body, HttpSession session) {
+    public TicketDto create(BookingRequest body, HttpSession session) {
         User user = access.currentUser(session);
         access.requireRole(user, Role.CUSTOMER);
 
-        Long vehicleId = Long.valueOf(body.get("vehicleId").toString());
+        Long vehicleId = body.vehicleId();
         Vehicle vehicle = vehicles
-            .findByIdAndOwnerIdAndActiveTrue(vehicleId, user.id)
+            .findByIdAndOwnerIdAndActiveTrue(vehicleId, user.getId())
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Válassz saját járművet."));
 
-        Long serviceId = Long.valueOf(body.get("serviceId").toString());
+        Long serviceId = body.serviceId();
         ServiceType svc = services.lockAllForBooking().stream()
-                .filter(s -> s.id.equals(serviceId))
+                .filter(s -> s.getId().equals(serviceId))
                 .findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "A szolgáltatás nem található."));
 
-        LocalDateTime start = LocalDateTime.parse((String) body.get("startAt"));
-        LocalDateTime end = start.plusMinutes(svc.durationMinutes);
+        LocalDateTime start = body.startAt();
+        LocalDateTime end = start.plusMinutes(svc.getDurationMinutes());
         validateBookingTime(start, svc);
         
         long capacity = countActiveMechanics();
@@ -155,14 +157,14 @@ public class BookingService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Erre az időpontra nincs szabad szervizkapacitás.");
     
         Ticket ticket = new Ticket();
-        ticket.customer = user;
-        ticket.vehicle = vehicle;
-        ticket.serviceType = svc;
-        ticket.startAt = start;
-        ticket.endAt = end;
-        ticket.description = (String) body.getOrDefault("description", "");
+        ticket.setCustomer(user);
+        ticket.setVehicle(vehicle);
+        ticket.setServiceType(svc);
+        ticket.setStartAt(start);
+        ticket.setEndAt(end);
+        ticket.setDescription(body.description() == null ? "" : body.description());
         tickets.save(ticket);
-        return ticketMapper.toView(ticket);
+        return ticketMapper.toDto(ticket);
     }
 
     // Foglalás lemondás
@@ -172,8 +174,8 @@ public class BookingService {
         access.requireRole(user, Role.CUSTOMER);
 
         Ticket ticket = tickets.lockById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        if (!user.id.equals(ticket.customer.id) || ticket.status != TicketStatus.PENDING)
+        if (!user.getId().equals(ticket.getCustomer().getId()) || ticket.getStatus() != TicketStatus.PENDING)
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Csak függőben lévő foglalás mondható le.");
-        ticket.status = TicketStatus.CANCELLED;
+        ticket.setStatus(TicketStatus.CANCELLED);
     }
 }
